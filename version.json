@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1",
-  "apkUrl": "https://github.com/DefPra/KASIR-QUEEN-LAUNDRY/releases/download/v1.1/kasir-queen-laundry.apk",
-  "notes": "Update printer, warna status bar, dan perbaikan lainnya."
+  "versionCode": 3,
+  "versionName": "1.2",
+  "apkUrl": "https://github.com/defpra/KASIR-QUEEN-LAUNDRY/releases/download/v1.2/kasir-queen-laundry.apk",
+  "notes": "Lokasi real-time kini otomatis di aplikasi. Estimasi selesai Otomatis/Manual, tombol pilihan pembayaran dan diskon."
 }
