@@ -274,7 +274,29 @@
     @keyframes qlPop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
     @keyframes qlWrite { to { clip-path: inset(-30% -10% -30% -10%); } }
     @media (prefers-reduced-motion: reduce) { #ql-splash .ql-fly, #ql-splash .ql-bg { transition-duration: .01ms !important; } #ql-splash .ql-fly * { animation-duration: .01ms !important; } }
-  </style>
+  
+    /* Halaman lacak pelanggan */
+    body.track-mode > *:not(#track-page):not(script) { display: none !important; }
+    #track-page { min-height: 100vh; background: #f1f5f9; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0f172a; }
+    .trk-wrap { max-width: 440px; margin: 0 auto; padding: 18px 14px 28px; }
+    .trk-card { background: #fff; border-radius: 18px; padding: 18px 16px; box-shadow: 0 1px 6px rgba(15,23,42,.1); }
+    .trk-brand { font-weight: 800; font-size: 18px; text-align: center; }
+    .trk-sub { text-align: center; font-size: 12px; color: #64748b; margin-top: 2px; }
+    .trk-steps { display: flex; align-items: flex-start; margin: 20px 0 8px; }
+    .trk-step { flex: 1; text-align: center; font-size: 12px; color: #94a3b8; position: relative; }
+    .trk-step .dot { width: 28px; height: 28px; border-radius: 50%; margin: 0 auto 6px; background: #e2e8f0; color: #fff; font-weight: 700; line-height: 28px; position: relative; z-index: 1; }
+    .trk-step.on { color: #0f172a; font-weight: 700; }
+    .trk-step.on .dot { background: #10b981; }
+    .trk-step:not(:first-child)::before { content: ''; position: absolute; top: 13px; right: 50%; width: 100%; height: 3px; background: #e2e8f0; }
+    .trk-step.on:not(:first-child)::before { background: #10b981; }
+    .trk-status { text-align: center; font-size: 17px; font-weight: 800; margin: 10px 0 4px; }
+    .trk-note { text-align: center; font-size: 13px; color: #475569; }
+    .trk-row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid #e2e8f0; font-size: 13px; }
+    .trk-row span:first-child { color: #64748b; }
+    .trk-row span:last-child { font-weight: 700; text-align: right; }
+    .trk-msg { text-align: center; padding: 26px 8px; color: #475569; font-size: 14px; }
+    .trk-foot { text-align: center; font-size: 11px; color: #94a3b8; margin-top: 12px; }
+</style>
 </head>
 <body>
 
@@ -1001,12 +1023,27 @@
   </div>
 
   <!-- TOAST -->
+  <input type="file" id="backup-file" accept=".json,application/json" class="hidden" onchange="backupFileChosen(this)" />
+  <div id="track-page" style="display:none">
+    <div class="trk-wrap">
+      <div class="trk-card">
+        <div class="trk-brand" id="trk-brand">Queen Laundry</div>
+        <div class="trk-sub">Lacak status cucian</div>
+        <div id="track-body"></div>
+      </div>
+      <div class="trk-foot">Halaman ini diperbarui otomatis.</div>
+    </div>
+  </div>
   <div id="toast-area" class="fixed top-14 left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex flex-col gap-2 w-max max-w-[90vw]"></div>
 
   <script>
     // =========================================================================
     // STORAGE & INITIAL STATE (ql_clean_v6_*)
     // =========================================================================
+    // Mode halaman lacak pelanggan: ?lacak=KODE (tanpa login, hanya baca status)
+    var TRACK_MODE = (/[?&]lacak=([A-Za-z0-9_-]{6,40})/.exec(location.search) || [])[1] || '';
+    var TRACK_BASE = 'https://defpra.github.io/KASIR-QUEEN-LAUNDRY/';
+
     var KEYS = {
       META: 'ql_clean_v6_meta',
       CUSTOMERS: 'ql_clean_v6_customers',
@@ -1404,7 +1441,7 @@
       showToast('Sinkronisasi cloud diputus (data lokal tetap ada)');
     }
 
-    window.addEventListener('load', function () { setTimeout(function () { cloudConnect(true); }, 600); setTimeout(function () { if (!window.AndroidPrinter) printerAutoConnect(); }, 1500); });
+    window.addEventListener('load', function () { if (TRACK_MODE) return; setTimeout(function () { cloudConnect(true); }, 600); setTimeout(function () { if (!window.AndroidPrinter) printerAutoConnect(); }, 1500); });
 
     function persistAll() {
       saveJSON(KEYS.META, state.meta);
@@ -1415,6 +1452,7 @@
       saveJSON(KEYS.PRINTER, state.printer);
       saveJSON(KEYS.LOCATION, state.location);
       if (typeof cloudPush === 'function') cloudPush();
+      if (typeof trackSync === 'function') trackSync();
     }
 
     // =========================================================================
@@ -2978,12 +3016,13 @@
       showToast(o.paid ? 'Pembayaran tercatat, order LUNAS' : 'Pembayaran tercatat, sisa ' + formatRp(orderSisa(o)));
     }
 
-    function waNotifyDone(idx) {
-      var o = state.orders[idx];
-      if (!o) return;
-      var ph = normalizeWhatsAppNumber(o.phone);
-      if (!ph) { showToast('Nomor HP pelanggan belum valid'); return; }
-      var msg = [
+    function waStamp() {
+      var d = new Date(), pad = function (n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function buildDoneMessage(o) {
+      return [
         '======================',
         state.meta.outlet || 'Queen Laundry',
         'ID Pelanggan : #' + o.id,
@@ -2993,9 +3032,19 @@
         'Status : ' + (o.status || 'Selesai'),
         '',
         '=====================',
-        'Laundry anda sudah selesai'
+        'Laundry anda sudah selesai',
+        '',
+        'Lacak status cucian:',
+        trackUrl(o)
       ].join('\n');
-      launchWhatsAppUrl(ph, msg, o);
+    }
+
+    function waNotifyDone(idx) {
+      var o = state.orders[idx];
+      if (!o) return;
+      var ph = normalizeWhatsAppNumber(o.phone);
+      if (!ph) { showToast('Nomor HP pelanggan belum valid'); return; }
+      launchWhatsAppUrl(ph, buildDoneMessage(o), o);
     }
 
     function waRemindDebt(idx) {
@@ -3784,6 +3833,7 @@
             '<div class="space-y-2">' +
               '<button type="button" onclick="openCloudModal()" class="w-full py-2.5 rounded-xl bg-[color:var(--p)] hover:bg-[color:var(--pd)] text-white font-bold">Sinkronisasi Cloud (Firebase)</button>' +
               '<button type="button" onclick="openStaffModal()" class="w-full py-2.5 rounded-xl bg-[color:var(--pd)] text-white font-bold">Kelola Karyawan (Nama &amp; PIN)</button>' +
+              '<button type="button" onclick="openBackupModal()" class="w-full py-2.5 rounded-xl bg-white border border-[color:var(--p)] text-[color:var(--pd)] font-bold">Cadangan Data (Simpan / Pulihkan File)</button>' +
             '</div><div>' +
               '<label class="font-semibold block mb-1">Nama Outlet</label>' +
               '<input type="text" id="cfg-outlet-name" value="' + esc(state.meta.outlet) + '" class="w-full px-3 py-2 rounded-xl border border-slate-300" />' +
@@ -3818,6 +3868,7 @@
               '</select>' +
             '</div>' +
             '<div><label class="font-semibold block mb-1">Footer Print (teks akhir nota)</label><textarea id="cfg-print-footer" rows="3" placeholder="Terima Kasih!" class="w-full px-3 py-2 rounded-xl border border-slate-300">' + esc(footerText()) + '</textarea></div>' +
+            '<label class="flex items-center gap-2 font-semibold"><input type="checkbox" id="cfg-print-qr" class="w-4 h-4"' + (p.qrTrack !== false ? ' checked' : '') + ' /> Cetak QR lacak di nota</label>' +
             '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">' +
               '<div class="font-semibold">Warna Tampilan</div>' +
               '<div id="theme-grid" class="grid grid-cols-3 gap-2">' + themeGridHtml() + '</div>' +
@@ -3912,6 +3963,8 @@
       state.printer.mode = document.getElementById('cfg-print-mode').value;
       state.printer.paperWidth = parseInt(document.getElementById('cfg-print-width').value, 10) || 32;
       state.printer.footer = document.getElementById('cfg-print-footer').value;
+      var qrEl = document.getElementById('cfg-print-qr');
+      if (qrEl) state.printer.qrTrack = qrEl.checked;
       persistAll();
       renderDashboard();
       closeModal();
@@ -4018,7 +4071,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v41';
+    var APP_VERSION = 'Q.v43';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
@@ -4842,6 +4895,7 @@
         packageDays: tempDays,
         estimatedFinishDate: computedFinishDate,
         estManual: estManual,
+        trackId: trackNewId(),
         deliveryChannel: 'datang langsung'
       };
 
@@ -5421,6 +5475,7 @@
       if (discount > 0) L.push('Diskon : -' + formatRp(discount));
       L.push('Total : *' + formatRp(total) + '*');
       if (!isPaid && paidAmt > 0) L.push('Sisa Bayar : *' + formatRp(total - paidAmt) + '*');
+      if (o.id) { L.push(''); L.push('Lacak status cucian:'); L.push(trackUrl(o)); }
       L.push('');
       L.push('------------------------------');
       L.push(footerText());
@@ -5932,6 +5987,9 @@
       out += padLine('Status', o.status + ' (' + (o.paid ? 'LUNAS' : 'BELUM BAYAR') + ')', w) + '\n';
       out += 'Est: ' + (o.estimation || '-') + '\n';
       if (o.notes) out += 'Catatan: ' + o.notes + '\n';
+      if (state.printer.qrTrack !== false && mode !== 'antar' && o.id) {
+        out += line + CENTER + escQrCmd(trackUrl(o), GS) + 'Scan untuk lacak cucian\n';
+      }
             var ftr = footerPlain();
       out += line + (ftr.length > w ? LEFT : CENTER) + ftr + '\n\n\n\n';
       return out;
@@ -6683,20 +6741,242 @@
     }
 
     // =========================================================================
+    // LACAK STATUS CUCIAN (PELANGGAN) - tautan/QR di nota
+    // Data publik minimal disalin ke koleksi Firestore "lacak" (dokumen per kode acak)
+    // =========================================================================
+    var TRACK_HASH = null, trackT = null, trackFailUntil = 0;
+
+    function trackNewId() {
+      var a = new Uint8Array(10);
+      try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < 10; i++) a[i] = Math.floor(Math.random() * 256); }
+      return Array.prototype.map.call(a, function (b) { return (b % 36).toString(36); }).join('');
+    }
+
+    function trackEnsureId(o) {
+      if (!o) return '';
+      if (!o.trackId) { o.trackId = trackNewId(); try { persistAll(); } catch (e) {} }
+      return o.trackId;
+    }
+
+    function trackUrl(o) { return TRACK_BASE + '?lacak=' + trackEnsureId(o); }
+
+    function trackPayload(o) {
+      var first = String(o.customer || '').trim().split(/\s+/)[0] || 'Pelanggan';
+      var sisa = Math.max(0, orderSisa(o));
+      return {
+        outlet: state.meta.outlet || 'Queen Laundry',
+        nota: String(o.id || ''),
+        nama: first,
+        status: String(o.status || 'Proses'),
+        estText: String(o.estimation || ''),
+        estDate: String(o.estimatedFinishDate || ''),
+        lunas: sisa <= 0,
+        sisa: sisa,
+        total: Number(orderTotal(o)) || 0
+      };
+    }
+
+    function trackSync() {
+      if (TRACK_MODE || !CLOUD.db || !CLOUD.uid) return;
+      if (Date.now() < trackFailUntil) return;
+      clearTimeout(trackT);
+      trackT = setTimeout(function () {
+        if (!CLOUD.db || !CLOUD.uid) return;
+        if (!TRACK_HASH) TRACK_HASH = loadJSON('ql_track_hash', {}) || {};
+        var ops = [];
+        state.orders.forEach(function (o) {
+          if (!o.trackId) return;
+          var pl = trackPayload(o), h = cloudHash(JSON.stringify(pl));
+          if (TRACK_HASH[o.trackId] !== h) ops.push({ id: o.trackId, pl: pl, h: h });
+        });
+        if (!ops.length) return;
+        for (var i = 0; i < ops.length; i += 400) {
+          (function (chunk) {
+            var batch = CLOUD.db.batch();
+            chunk.forEach(function (op) {
+              batch.set(CLOUD.db.collection('lacak').doc(op.id), Object.assign({}, op.pl, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }));
+            });
+            batch.commit().then(function () {
+              chunk.forEach(function (op) { TRACK_HASH[op.id] = op.h; });
+              saveJSON('ql_track_hash', TRACK_HASH);
+            }).catch(function () { trackFailUntil = Date.now() + 10 * 60 * 1000; });
+          })(ops.slice(i, i + 400));
+        }
+      }, 1500);
+    }
+
+    function escQrCmd(data, GS) {
+      var c = String.fromCharCode, n = data.length + 3;
+      return GS + '(k' + c(4) + c(0) + c(49) + c(65) + c(50) + c(0) +
+        GS + '(k' + c(3) + c(0) + c(49) + c(67) + c(5) +
+        GS + '(k' + c(3) + c(0) + c(49) + c(69) + c(49) +
+        GS + '(k' + c(n % 256) + c(Math.floor(n / 256)) + c(49) + c(80) + c(48) + data +
+        GS + '(k' + c(3) + c(0) + c(49) + c(81) + c(48) + '\n';
+    }
+
+    function trackPageInit() {
+      document.body.classList.add('track-mode');
+      document.getElementById('track-page').style.display = 'block';
+      var body = document.getElementById('track-body');
+      var msg = function (t) { body.innerHTML = '<div class="trk-msg">' + esc(t) + '</div>'; };
+      msg('Memuat status cucian...');
+      if (typeof firebase === 'undefined') { msg('Tidak dapat memuat. Periksa koneksi internet lalu muat ulang halaman.'); return; }
+      try {
+        var app = firebase.apps.length ? firebase.apps[0] : firebase.initializeApp(CLOUD_DEFAULT_CONFIG);
+        firebase.firestore(app).collection('lacak').doc(TRACK_MODE).onSnapshot(function (snap) {
+          if (!snap.exists) { msg('Nota tidak ditemukan atau belum tersinkron. Coba lagi nanti.'); return; }
+          trackPageRender(snap.data());
+        }, function (err) {
+          msg(err && err.code === 'permission-denied' ? 'Layanan lacak belum diaktifkan oleh pihak laundry.' : 'Gagal memuat status. Periksa koneksi internet.');
+        });
+      } catch (e) { msg('Gagal memuat status cucian.'); }
+    }
+
+    function trackPageRender(d) {
+      var st = String(d.status || 'Proses');
+      var step = st === 'Ambil' ? 2 : (st === 'Selesai' ? 1 : 0);
+      var names = ['Diproses', 'Selesai', 'Diambil'];
+      var headline = ['Cucian sedang diproses', 'Cucian sudah selesai, siap diambil', 'Cucian sudah diambil. Terima kasih!'][step];
+      var steps = names.map(function (n, i) {
+        return '<div class="trk-step' + (i <= step ? ' on' : '') + '"><div class="dot">' + (i <= step ? '&#10003;' : (i + 1)) + '</div>' + n + '</div>';
+      }).join('');
+      var upd = '';
+      try { if (d.updatedAt && d.updatedAt.toDate) upd = d.updatedAt.toDate().toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) {}
+      document.getElementById('trk-brand').textContent = d.outlet || 'Queen Laundry';
+      document.getElementById('track-body').innerHTML =
+        '<div class="trk-sub" style="margin-top:10px">Halo, <b>' + esc(d.nama || 'Pelanggan') + '</b></div>' +
+        '<div class="trk-steps">' + steps + '</div>' +
+        '<div class="trk-status">' + esc(headline) + '</div>' +
+        '<div class="trk-note">Nota ' + esc(d.nota || '-') + '</div>' +
+        '<div style="margin-top:14px">' +
+          '<div class="trk-row"><span>Estimasi selesai</span><span>' + esc(d.estText || d.estDate || '-') + '</span></div>' +
+          '<div class="trk-row"><span>Total</span><span>' + esc(formatRp(d.total || 0)) + '</span></div>' +
+          '<div class="trk-row"><span>Pembayaran</span><span>' + (d.lunas ? 'Lunas' : 'Belum lunas, sisa ' + esc(formatRp(d.sisa || 0))) + '</span></div>' +
+          (upd ? '<div class="trk-row"><span>Diperbarui</span><span>' + esc(upd) + '</span></div>' : '') +
+        '</div>';
+    }
+
+    // =========================================================================
+    // CADANGAN DATA (FILE) - simpan & pulihkan
+    // =========================================================================
+    var BACKUP_PENDING = null;
+
+    function backupBuild() {
+      return {
+        app: 'QueenLaundryPOS',
+        appVersion: APP_VERSION,
+        exportedAt: new Date().toISOString(),
+        data: { meta: state.meta, customers: state.customers, orders: state.orders, expenses: state.expenses, products: state.products }
+      };
+    }
+
+    function backupCounts(d) {
+      return (d.orders || []).length + ' order, ' + (d.customers || []).length + ' pelanggan, ' + (d.expenses || []).length + ' pengeluaran, ' + (d.products || []).length + ' produk';
+    }
+
+    function openBackupModal() {
+      if (ownerOnly()) return;
+      var last = state.meta.lastBackup;
+      var old = !last || (Date.now() - new Date(String(last).replace(' ', 'T')).getTime()) > 7 * 86400000;
+      openModal('Cadangan Data',
+        '<div class="space-y-3 text-xs">' +
+          '<div class="p-2.5 rounded-xl ' + (old ? 'bg-amber-50 border border-amber-200 text-amber-800' : 'bg-emerald-50 border border-emerald-200 text-emerald-800') + '">Cadangan terakhir: <b>' + esc(last || 'belum pernah') + '</b>' + (old ? '<br>Disarankan simpan cadangan minimal seminggu sekali.' : '') + '</div>' +
+          '<div class="text-slate-600">Data saat ini: ' + esc(backupCounts(state)) + '.</div>' +
+          '<button type="button" onclick="backupSaveFile()" class="w-full py-2.5 rounded-xl bg-[#2b7a5b] text-white font-bold">Simpan Cadangan ke File</button>' +
+          '<button type="button" onclick="backupPickFile()" class="w-full py-2.5 rounded-xl bg-white border border-[color:var(--p)] text-[color:var(--pd)] font-bold">Pulihkan dari File</button>' +
+          '<div class="text-[11px] text-slate-500 leading-relaxed">File berisi order, pelanggan, pengeluaran, produk, dan pengaturan outlet. Simpan file di tempat aman (Google Drive atau kirim ke WhatsApp sendiri). Pengaturan printer dan lokasi tidak ikut.</div>' +
+        '</div>');
+    }
+
+    function backupSaveFile() {
+      var json = JSON.stringify(backupBuild());
+      var name = 'backup-queen-laundry-' + getLocalDateStr(new Date()) + '.json';
+      if (window.AndroidFiles) {
+        window.AndroidFiles.saveFile(name, btoa(unescape(encodeURIComponent(json))), 'application/json');
+      } else {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+      state.meta.lastBackup = waStamp();
+      persistAll();
+      showToast('Cadangan disimpan: ' + name);
+      openBackupModal();
+    }
+
+    function backupPickFile() {
+      var inp = document.getElementById('backup-file');
+      if (inp) { inp.value = ''; inp.click(); }
+    }
+
+    function backupFileChosen(inp) {
+      var f = inp && inp.files && inp.files[0];
+      if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var d = null;
+        try { d = JSON.parse(String(rd.result || '')); } catch (e) {}
+        if (!d || d.app !== 'QueenLaundryPOS' || !d.data || !Array.isArray(d.data.orders) || !Array.isArray(d.data.customers)) {
+          showToast('File bukan cadangan Queen Laundry yang valid');
+          return;
+        }
+        BACKUP_PENDING = d;
+        openModal('Pulihkan Cadangan',
+          '<div class="space-y-3 text-xs">' +
+            '<div class="p-2.5 rounded-xl bg-[color:var(--t1)]"><div class="font-bold text-slate-900">File cadangan</div>' +
+              '<div class="text-slate-600">Dibuat: ' + esc(String(d.exportedAt || '').slice(0, 16).replace('T', ' ')) + ' (versi ' + esc(d.appVersion || '-') + ')</div>' +
+              '<div class="text-slate-600">Isi: ' + esc(backupCounts(d.data)) + '</div></div>' +
+            '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">Data sekarang: ' + esc(backupCounts(state)) + '</div>' +
+            '<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 leading-relaxed"><b>Perhatian:</b> data di perangkat ini akan <b>diganti</b> dengan isi file. Bila Sinkronisasi Cloud aktif, hasilnya ikut menggantikan data di cloud. Salinan data sebelum pemulihan disimpan otomatis di perangkat ini.</div>' +
+            '<div class="grid grid-cols-2 gap-2"><button type="button" onclick="openBackupModal()" class="py-2.5 rounded-xl border border-slate-300 font-bold">Batal</button><button type="button" onclick="backupRestoreDo()" class="py-2.5 rounded-xl bg-rose-600 text-white font-bold">Pulihkan Sekarang</button></div>' +
+          '</div>');
+      };
+      rd.onerror = function () { showToast('Gagal membaca file'); };
+      rd.readAsText(f);
+    }
+
+    function backupRestoreDo() {
+      var d = BACKUP_PENDING && BACKUP_PENDING.data;
+      if (!d) { showToast('Tidak ada file untuk dipulihkan'); return; }
+      try { localStorage.setItem('ql_pre_restore', JSON.stringify(backupBuild())); } catch (e) {}
+      state.customers = d.customers;
+      state.orders = d.orders;
+      state.expenses = Array.isArray(d.expenses) ? d.expenses : [];
+      if (Array.isArray(d.products) && d.products.length) state.products = d.products;
+      if (d.meta && typeof d.meta === 'object') state.meta = Object.assign({}, state.meta, d.meta);
+      state.meta.lastBackup = state.meta.lastBackup || waStamp();
+      BACKUP_PENDING = null;
+      persistAll();
+      try {
+        renderDashboard(); renderOrdersLists(); renderCartSummary();
+        if (state.activeTab === 'transaksi') renderProducts();
+      } catch (e) {}
+      closeModal();
+      showToast('Data berhasil dipulihkan');
+    }
+
+    // =========================================================================
     // INIT APLIKASI
     // =========================================================================
-    applyTheme(state.meta.theme);
-    backInit();
-    seedSatuanProducts();
-    renderLocationBadge();
-    updateClock();
-    setInterval(updateClock, 250);
-    startRealtimeLocation(false);
-    renderDashboard();
-    renderCartSummary();
-    renderProducts();
-    renderOrdersLists();
-    qlSplash();
+    if (TRACK_MODE) {
+      trackPageInit();
+    } else {
+      applyTheme(state.meta.theme);
+      backInit();
+      seedSatuanProducts();
+      renderLocationBadge();
+      updateClock();
+      setInterval(updateClock, 250);
+      startRealtimeLocation(false);
+      renderDashboard();
+      renderCartSummary();
+      renderProducts();
+      renderOrdersLists();
+      qlSplash();
+    }
   </script>
 </body>
 </html>
