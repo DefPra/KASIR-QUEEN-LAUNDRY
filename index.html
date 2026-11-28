@@ -1909,10 +1909,28 @@
       return 2;
     }
 
+    function daysBetweenDateStr(fromStr, toStr) {
+      var a = String(fromStr || '').slice(0, 10).split('-');
+      var b = String(toStr || '').slice(0, 10).split('-');
+      if (a.length !== 3 || b.length !== 3) return 0;
+      var ta = Date.UTC(parseInt(a[0], 10), parseInt(a[1], 10) - 1, parseInt(a[2], 10));
+      var tb = Date.UTC(parseInt(b[0], 10), parseInt(b[1], 10) - 1, parseInt(b[2], 10));
+      return Math.round((tb - ta) / 86400000);
+    }
+
     function syncSingleOrderEstimation(orderObj) {
       if (!orderObj) return orderObj;
-      var days = detectPackageDaysFromOrder(orderObj);
       var baseDate = String(orderObj.createdAt || getLocalDateStr(new Date())).slice(0, 10);
+      // Estimasi MANUAL: tanggal selesai diisi kasir (mis. laundry tutup), jangan ditimpa hitungan otomatis
+      if (orderObj.estManual && /^\d{4}-\d{2}-\d{2}$/.test(String(orderObj.estimatedFinishDate || ''))) {
+        var mDays = Math.max(0, daysBetweenDateStr(baseDate, orderObj.estimatedFinishDate));
+        orderObj.packageDays = mDays;
+        orderObj.estimation = mDays === 0
+          ? '(Express / ' + orderObj.estimatedFinishDate + ') ' + orderObj.estimatedFinishDate
+          : '(' + mDays + ' Hari) ' + orderObj.estimatedFinishDate;
+        return orderObj;
+      }
+      var days = detectPackageDaysFromOrder(orderObj);
       var finishDate = addDaysToDateStr(baseDate, days);
       orderObj.packageDays = days;
       orderObj.estimatedFinishDate = finishDate;
@@ -4000,7 +4018,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v38';
+    var APP_VERSION = 'Q.v41';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
@@ -4561,49 +4579,53 @@
             '<label class="font-semibold block mb-1">No HP Pelanggan</label>' +
             '<input type="tel" id="chk-phone" value="' + esc(cust && cust.phone !== '-' ? cust.phone : '') + '" placeholder="08xxxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />' +
           '</div>' +
-          '<div class="grid grid-cols-2 gap-2">' +
-            '<div>' +
-              '<label class="font-semibold block mb-1">Status Pembayaran</label>' +
-              '<select id="chk-paid" onchange="chkRecalc()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white">' +
-                '<option value="0">Belum Bayar</option>' +
-                '<option value="1">Lunas</option>' +
-                '<option value="2">DP (Bayar Sebagian)</option>' +
-              '</select>' +
+          '<div>' +
+            '<label class="font-semibold block mb-1">Status Pembayaran</label>' +
+            '<input type="hidden" id="chk-paid" value="0" />' +
+            '<div class="grid grid-cols-3 gap-2">' +
+                '<button type="button" data-chk-opt="paid" data-val="0" onclick="chkPickOpt(&#39;paid&#39;, &#39;0&#39;)" class="flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left"><span class="inline-block w-3 h-3 rounded-full border shrink-0"></span><span class="font-semibold">Belum Lunas</span></button>' +
+                '<button type="button" data-chk-opt="paid" data-val="1" onclick="chkPickOpt(&#39;paid&#39;, &#39;1&#39;)" class="flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left"><span class="inline-block w-3 h-3 rounded-full border shrink-0"></span><span class="font-semibold">Lunas</span></button>' +
+                '<button type="button" data-chk-opt="paid" data-val="2" onclick="chkPickOpt(&#39;paid&#39;, &#39;2&#39;)" class="flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left"><span class="inline-block w-3 h-3 rounded-full border shrink-0"></span><span class="font-semibold">DP</span></button>' +
             '</div>' +
-            '<div>' +
-              '<label class="font-semibold block mb-1">Metode Bayar</label>' +
-              '<select id="chk-method" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white">' +
-                '<option value="cash/tunai">Tunai / Cash</option>' +
-                '<option value="QRIS">QRIS</option>' +
-                '<option value="Transfer">Transfer Bank</option>' +
-              '</select>' +
-            '</div>' +
-          '</div>' +
-          '<div id="chk-dp-wrap" style="display:none">' +
-            '<label class="font-semibold block mb-1">Harga yang Dibayarkan (DP)</label>' +
-            '<input type="tel" id="chk-dp" oninput="chkRecalc()" placeholder="Rp0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />' +
-          '</div>' +
-          '<div class="grid grid-cols-2 gap-2">' +
-            '<div>' +
-              '<label class="font-semibold block mb-1">Jenis Diskon</label>' +
-              '<select id="chk-disc-type" onchange="chkRecalc()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white">' +
-                '<option value="harga">Harga</option>' +
-                '<option value="persen">Persentase</option>' +
-              '</select>' +
-            '</div>' +
-            '<div>' +
-              '<label id="chk-disc-label" class="font-semibold block mb-1">Diskon (Harga)</label>' +
-              '<input type="tel" id="chk-disc" oninput="chkRecalc()" placeholder="Rp0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />' +
+            '<div id="chk-dp-wrap" style="display:none" class="mt-2">' +
+              '<label class="font-semibold block mb-1">Harga yang Dibayarkan (DP)</label>' +
+              '<input type="tel" id="chk-dp" oninput="chkRecalc()" placeholder="Rp0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />' +
             '</div>' +
           '</div>' +
           '<div>' +
+            '<label class="font-semibold block mb-1">Metode Bayar</label>' +
+            '<input type="hidden" id="chk-method" value="cash/tunai" />' +
+            '<div class="grid grid-cols-3 gap-2">' +
+                '<button type="button" data-chk-opt="method" data-val="cash/tunai" onclick="chkPickOpt(&#39;method&#39;, &#39;cash/tunai&#39;)" class="flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left"><span class="inline-block w-3 h-3 rounded-full border shrink-0"></span><span class="font-semibold">Tunai</span></button>' +
+                '<button type="button" data-chk-opt="method" data-val="QRIS" onclick="chkPickOpt(&#39;method&#39;, &#39;QRIS&#39;)" class="flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left"><span class="inline-block w-3 h-3 rounded-full border shrink-0"></span><span class="font-semibold">QRIS</span></button>' +
+                '<button type="button" data-chk-opt="method" data-val="Transfer" onclick="chkPickOpt(&#39;method&#39;, &#39;Transfer&#39;)" class="flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left"><span class="inline-block w-3 h-3 rounded-full border shrink-0"></span><span class="font-semibold">Transfer</span></button>' +
+            '</div>' +
+          '</div>' +
+          '<div>' +
+            '<label class="font-semibold block mb-1">Jenis Diskon</label>' +
+            '<input type="hidden" id="chk-disc-type" value="harga" />' +
+            '<div class="grid grid-cols-2 gap-2">' +
+                '<button type="button" data-chk-opt="disc-type" data-val="harga" onclick="chkPickOpt(&#39;disc-type&#39;, &#39;harga&#39;)" class="flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left"><span class="inline-block w-3 h-3 rounded-full border shrink-0"></span><span class="font-semibold">Harga</span></button>' +
+                '<button type="button" data-chk-opt="disc-type" data-val="persen" onclick="chkPickOpt(&#39;disc-type&#39;, &#39;persen&#39;)" class="flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left"><span class="inline-block w-3 h-3 rounded-full border shrink-0"></span><span class="font-semibold">Persentase</span></button>' +
+            '</div>' +
+            '<label id="chk-disc-label" class="font-semibold block mb-1 mt-2">Diskon (Harga)</label>' +
+            '<input type="tel" id="chk-disc" oninput="chkRecalc()" placeholder="Rp0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />' +
+          '</div>' +
+          '<div>' +
             '<label class="font-semibold block mb-1">Estimasi Selesai</label>' +
-            '<select id="chk-est" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white">' +
-              '<option value="(1 Hari) ' + esc(d1) + '">(1 Hari) ' + esc(d1) + '</option>' +
-              '<option value="(2 Hari) ' + esc(d2) + '" selected>(2 Hari) ' + esc(d2) + '</option>' +
-              '<option value="(3 Hari) ' + esc(d3) + '">(3 Hari) ' + esc(d3) + '</option>' +
-              '<option value="(Express / ' + esc(todayStr) + ') ' + esc(todayStr) + '">Express Hari Ini (' + esc(todayStr) + ')</option>' +
-            '</select>' +
+            '<input type="hidden" id="chk-est-mode" value="auto" />' +
+            '<div class="grid grid-cols-2 gap-2">' +
+            '<button type="button" id="chk-est-btn-auto" onclick="chkSetEstMode(&#39;auto&#39;)" class="flex items-center gap-2 px-3 py-2 rounded-xl border text-left"><span id="chk-est-dot-auto" class="inline-block w-3 h-3 rounded-full border shrink-0"></span><span class="font-semibold">Otomatis</span></button>' +
+            '<button type="button" id="chk-est-btn-manual" onclick="chkSetEstMode(&#39;manual&#39;)" class="flex items-center gap-2 px-3 py-2 rounded-xl border text-left"><span id="chk-est-dot-manual" class="inline-block w-3 h-3 rounded-full border shrink-0"></span><span class="font-semibold">Manual</span></button>' +
+            '</div>' +
+            '<div id="chk-est-auto-info" class="mt-1.5 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-700"></div>' +
+            '<div id="chk-est-manual-wrap" style="display:none" class="mt-1.5">' +
+              '<div class="flex items-center gap-2">' +
+                '<input type="tel" inputmode="numeric" id="chk-est-days" oninput="chkUpdateManualEst()" placeholder="Total hari, mis. 4" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white" />' +
+                '<span class="font-semibold text-slate-700">Hari</span>' +
+              '</div>' +
+              '<div id="chk-est-manual-info" class="text-[11px] text-slate-500 mt-1">Ketik total hari bila pengambilan lebih dari 2 hari atau laundry tutup.</div>' +
+            '</div>' +
           '</div>' +
           '<div>' +
             '<label class="font-semibold block mb-1">Catatan</label>' +
@@ -4614,6 +4636,67 @@
         '</div>'
       );
       chkRecalc();
+      chkSetEstMode('auto');
+      chkStyleOpts('paid');
+      chkStyleOpts('method');
+      chkStyleOpts('disc-type');
+    }
+
+    function chkPickOpt(field, val) {
+      var el = document.getElementById('chk-' + field);
+      if (el) el.value = val;
+      chkStyleOpts(field);
+      if (field === 'paid' || field === 'disc-type') chkRecalc();
+    }
+
+    function chkStyleOpts(field) {
+      var el = document.getElementById('chk-' + field);
+      var cur = el ? el.value : '';
+      Array.prototype.forEach.call(document.querySelectorAll('[data-chk-opt="' + field + '"]'), function (btn) {
+        var on = btn.getAttribute('data-val') === cur;
+        btn.className = 'flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left ' + (on ? 'border-emerald-500 bg-emerald-50 text-slate-900' : 'border-slate-300 bg-white text-slate-600');
+        var dot = btn.firstChild;
+        if (dot) dot.className = 'inline-block w-3 h-3 rounded-full border shrink-0 ' + (on ? 'bg-emerald-500 border-emerald-500' : 'bg-white border-slate-300');
+      });
+    }
+
+    function chkManualDays() {
+      var raw = String((document.getElementById('chk-est-days') || {}).value || '').replace(/\D/g, '');
+      if (raw === '') return null;
+      var n = parseInt(raw, 10);
+      return isNaN(n) ? null : Math.min(n, 365);
+    }
+
+    function chkUpdateManualEst() {
+      var info = document.getElementById('chk-est-manual-info');
+      if (!info) return;
+      var n = chkManualDays();
+      info.innerHTML = n === null
+        ? 'Ketik total hari bila pengambilan lebih dari 2 hari atau laundry tutup.'
+        : 'Selesai: <b>' + esc(addDaysToDateStr(getLocalDateStr(new Date()), n)) + '</b> (' + (n === 0 ? 'Express / Hari Ini' : n + ' Hari') + ')';
+    }
+
+    function chkSetEstMode(mode) {
+      mode = mode === 'manual' ? 'manual' : 'auto';
+      var modeEl = document.getElementById('chk-est-mode');
+      if (modeEl) modeEl.value = mode;
+      ['auto', 'manual'].forEach(function (m) {
+        var on = m === mode;
+        var btn = document.getElementById('chk-est-btn-' + m);
+        var dot = document.getElementById('chk-est-dot-' + m);
+        if (btn) btn.className = 'flex items-center gap-2 px-3 py-2 rounded-xl border text-left ' + (on ? 'border-emerald-500 bg-emerald-50 text-slate-900' : 'border-slate-300 bg-white text-slate-600');
+        if (dot) dot.className = 'inline-block w-3 h-3 rounded-full border shrink-0 ' + (on ? 'bg-emerald-500 border-emerald-500' : 'bg-white border-slate-300');
+      });
+      var manualWrap = document.getElementById('chk-est-manual-wrap');
+      var autoInfo = document.getElementById('chk-est-auto-info');
+      if (manualWrap) manualWrap.style.display = mode === 'manual' ? '' : 'none';
+      if (autoInfo) {
+        autoInfo.style.display = mode === 'auto' ? '' : 'none';
+        var today = getLocalDateStr(new Date());
+        var days = detectPackageDaysFromOrder({ items: state.trx.cart, estimation: '' });
+        var fin = addDaysToDateStr(today, days);
+        autoInfo.innerHTML = 'Mengikuti produk: <b>' + (days === 0 ? 'Express / Hari Ini' : days + ' Hari') + '</b> &bull; selesai ' + esc(fin);
+      }
     }
 
     function chkNum(v, dec) {
@@ -4679,17 +4762,30 @@
 
       var isPaid = payMode0 === '1';
       var method = document.getElementById('chk-method').value;
-      var est = document.getElementById('chk-est').value;
+      var est = '';
+      var estModeEl = document.getElementById('chk-est-mode');
+      var estManual = !!(estModeEl && estModeEl.value === 'manual');
+      var manualDate = '';
+      if (estManual) {
+        var manualN = chkManualDays();
+        if (manualN === null) {
+          showToast('Isi total hari estimasi manual');
+          return;
+        }
+        manualDate = addDaysToDateStr(getLocalDateStr(new Date()), manualN);
+      }
       var note = document.getElementById('chk-note').value.trim();
       var subtotal = state.trx.cart.reduce(function (s, x) { return s + x.subtotal; }, 0);
 
       var now = new Date();
       var pad = function (n) { return String(n).padStart(2, '0'); };
       var createdAt = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
-      var tempDays = detectPackageDaysFromOrder({ items: state.trx.cart, estimation: est });
       var orderBaseDate = createdAt.slice(0, 10);
       var currentYearMonth = orderBaseDate.slice(0, 7);
-      var computedFinishDate = addDaysToDateStr(orderBaseDate, tempDays);
+      var tempDays = estManual
+        ? Math.max(0, daysBetweenDateStr(orderBaseDate, manualDate))
+        : detectPackageDaysFromOrder({ items: state.trx.cart, estimation: est });
+      var computedFinishDate = estManual ? manualDate : addDaysToDateStr(orderBaseDate, tempDays);
       est = tempDays === 0
         ? '(Express / ' + computedFinishDate + ') ' + computedFinishDate
         : '(' + tempDays + ' Hari) ' + computedFinishDate;
@@ -4745,6 +4841,7 @@
         priority: false,
         packageDays: tempDays,
         estimatedFinishDate: computedFinishDate,
+        estManual: estManual,
         deliveryChannel: 'datang langsung'
       };
 
