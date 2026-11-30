@@ -125,7 +125,7 @@
     #stats-screen #hm-box [onclick^="hmPick"] { padding-top: 6px !important; padding-bottom: 6px !important; }
     #stats-screen #hm-bar > div { padding: 14px !important; }
     #stats-screen #hm-box .grid.gap-1 { gap: 5px !important; }
-    #stats-screen #stats-sum .p-2 { padding: 10px 12px !important; }
+    #stats-screen #stats-sum .p-2, #stats-screen #stats-total .p-2 { padding: 10px 12px !important; }
     #stats-screen #hm-bar .space-y-2 > * + * { margin-top: 10px !important; }
     .arsip-act { background: #ffffff; color: #0f172a; border-radius: 12px; padding: 12px 4px; font-size: 11.5px; font-weight: 500; line-height: 1.25; border: 1px solid rgba(148, 169, 193, 0.22); box-shadow: 0 2px 6px rgba(30, 58, 90, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04); }
     .arsip-act:active { background: var(--t1); }
@@ -754,6 +754,7 @@
       <div id="stats-sum" class="shrink-0"></div>
       <div id="hm-bar" class="shrink-0"></div>
       <div id="hm-box" class="shrink-0"></div>
+      <div id="stats-total" class="shrink-0"></div>
     </div>
   </div>
 
@@ -3334,8 +3335,13 @@
     }
 
     function renderStatsSummary() {
-      var omzet = state.orders.reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
-      var lunas = state.orders.reduce(function (s, o) { return s + (o.paid ? Number(o.total || 0) : 0); }, 0);
+      // Omzet & lunas BULANAN (otomatis reset tiap ganti bulan) + total KESELURUHAN (sejak laundry buka)
+      var monthKey = getLocalDateStr(new Date()).slice(0, 7);
+      var monthLbl = HM_MON[new Date().getMonth()] + ' ' + new Date().getFullYear();
+      var omzetAll = state.orders.reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
+      var lunasAll = state.orders.reduce(function (s, o) { return s + (o.paid ? Number(o.total || 0) : 0); }, 0);
+      var omzet = state.orders.reduce(function (s, o) { return String(o.createdAt || '').slice(0, 7) === monthKey ? s + Number(o.total || 0) : s; }, 0);
+      var lunas = state.orders.reduce(function (s, o) { return (o.paid && String(o.createdAt || '').slice(0, 7) === monthKey) ? s + Number(o.total || 0) : s; }, 0);
       var proses = state.orders.filter(function (o) { return o.status === 'Proses'; }).length;
       var selesai = state.orders.filter(function (o) { return o.status === 'Selesai'; }).length;
       var ambil = state.orders.filter(function (o) { return o.status === 'Ambil'; }).length;
@@ -3343,13 +3349,21 @@
       if (!el) return;
       el.innerHTML = '<div class="space-y-2.5">' +
         '<div class="grid grid-cols-2 gap-2.5">' +
-          '<div class="p-2 rounded-xl bg-[color:var(--t1)]"><div class="text-[10.5px] text-slate-500">Total Omzet Order</div><div class="font-bold text-[13px] text-[color:var(--pd)]">' + formatRp(omzet) + '</div></div>' +
-          '<div class="p-2 rounded-xl bg-emerald-50"><div class="text-[10.5px] text-slate-500">Total Sudah Lunas</div><div class="font-bold text-[13px] text-emerald-700">' + formatRp(lunas) + '</div></div>' +
+          '<div class="p-2 rounded-xl bg-[color:var(--t1)]"><div class="text-[10.5px] text-slate-500">Omzet Order ' + monthLbl + '</div><div class="font-bold text-[13px] text-[color:var(--pd)]">' + formatRp(omzet) + '</div></div>' +
+          '<div class="p-2 rounded-xl bg-emerald-50"><div class="text-[10.5px] text-slate-500">Sudah Lunas ' + monthLbl + '</div><div class="font-bold text-[13px] text-emerald-700">' + formatRp(lunas) + '</div></div>' +
         '</div>' +
         '<div class="grid grid-cols-3 gap-2.5 text-center">' +
           '<div class="p-2 rounded-xl bg-[#f1f5f9]"><div class="text-slate-500">Proses</div><div class="font-bold text-sm text-[color:var(--p)]">' + proses + '</div></div>' +
           '<div class="p-2 rounded-xl bg-emerald-50"><div class="text-slate-500">Selesai</div><div class="font-bold text-sm text-emerald-700">' + selesai + '</div></div>' +
           '<div class="p-2 rounded-xl bg-slate-100"><div class="text-slate-500">Ambil</div><div class="font-bold text-sm text-slate-700">' + ambil + '</div></div>' +
+        '</div></div>';
+      var elAll = document.getElementById('stats-total');
+      if (elAll) elAll.innerHTML = '<div class="p-3 rounded-xl border border-slate-200 space-y-2">' +
+        '<div class="font-bold text-[color:var(--pd)]">Total Keseluruhan</div>' +
+        '<div class="text-[10.5px] text-slate-500">Dihitung sejak laundry buka sampai sekarang, tidak ikut reset tiap bulan.</div>' +
+        '<div class="grid grid-cols-2 gap-2.5">' +
+          '<div class="p-2 rounded-xl bg-[color:var(--t1)]"><div class="text-[10.5px] text-slate-500">Total Omzet Order</div><div class="font-bold text-[13px] text-[color:var(--pd)]">' + formatRp(omzetAll) + '</div></div>' +
+          '<div class="p-2 rounded-xl bg-emerald-50"><div class="text-[10.5px] text-slate-500">Total Sudah Lunas</div><div class="font-bold text-[13px] text-emerald-700">' + formatRp(lunasAll) + '</div></div>' +
         '</div></div>';
     }
 
@@ -4028,7 +4042,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v44';
+    var APP_VERSION = 'Q.v45';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
