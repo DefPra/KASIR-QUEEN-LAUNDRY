@@ -2992,7 +2992,7 @@
         'ID Pelanggan : #' + o.id,
         'Nama : ' + o.customer,
         'Total :' + orderTotal(o),
-        'Pembayaran : ' + (orderSisa(o) > 0 ? 'belum_bayar' : 'lunas'),
+        'Pembayaran : ' + (orderSisa(o) > 0 ? 'Belum Lunas' : 'Lunas'),
         'Status : ' + (o.status || 'Selesai'),
         '',
         '=====================',
@@ -4042,7 +4042,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v45';
+    var APP_VERSION = 'Q.v46';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
@@ -5428,8 +5428,8 @@
       L.push('------------------------------');
       L.push('ID Pelanggan : ' + (o.id || ''));
       L.push('Tanggal :' + (o.createdAt || ''));
-      L.push('Pembayaran : ' + extractPaymentMethod(o.paymentType));
-      L.push('Status : ' + (isPaid ? 'Lunas' : 'Belum Lunas'));
+      L.push('Pembayaran : ' + (isPaid ? 'Lunas' : 'Belum Lunas'));
+      L.push('Status : ' + (o.status || 'Proses'));
       L.push('Nama : *' + (o.customer || '-') + '*' + (phone ? ' (' + phone + ')' : ''));
       L.push('Est : ' + estText);
       L.push('Note :' + (o.notes ? ' ' + o.notes : ''));
