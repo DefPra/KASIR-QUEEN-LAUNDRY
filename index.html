@@ -2752,6 +2752,19 @@
       return r > 0.75 ? 'var(--pdd)' : r > 0.5 ? 'var(--p)' : r > 0.25 ? 'var(--pm)' : 'var(--t2)';
     }
 
+    // Warna teks otomatis (putih/gelap) menyesuaikan terang-gelapnya warna kotak, agar terbaca di semua tema (termasuk Hitam)
+    function hmTextOn(bg) {
+      try {
+        var c = String(bg || '').trim(), m = c.match(/^var\((--[\w-]+)\)$/);
+        if (m) c = getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim();
+        var h = c.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+        if (!h) return '#0f172a';
+        var x = h[1].length === 3 ? h[1].replace(/./g, '$&$&') : h[1];
+        var lum = (0.299 * parseInt(x.slice(0, 2), 16) + 0.587 * parseInt(x.slice(2, 4), 16) + 0.114 * parseInt(x.slice(4, 6), 16)) / 255;
+        return lum < 0.6 ? '#ffffff' : '#0f172a';
+      } catch (e) { return '#0f172a'; }
+    }
+
     function hmShort(v) {
       return v >= 1e6 ? (v / 1e6).toFixed(2).replace(/\.?0+$/, '').replace('.', ',') + 'jt' : v >= 1e3 ? (v / 1e3).toFixed(1).replace(/\.0$/, '').replace('.', ',') + 'rb' : String(v);
     }
@@ -2809,7 +2822,7 @@
       var grid = cells.map(function (c) {
         if (!c) return '<div></div>';
         var ring = c.k === HM.sel ? 'outline:2px solid #0f172a;' : (c.k === todayKey ? 'outline:2px solid #e0302b;' : '');
-        return '<div onclick="hmPick(\'' + c.k + '\')" class="rounded-lg text-center py-1.5 leading-tight" style="cursor:pointer;' + ring + 'background:' + hmColor(c.v, max) + ';color:' + (c.v && c.v / max > 0.5 ? '#fff' : '#0f172a') + '"><div class="font-bold text-[11px]">' + c.l + '</div><div class="text-[9px]">' + (c.v ? hmShort(c.v) : '-') + '</div></div>';
+        return '<div onclick="hmPick(\'' + c.k + '\')" class="rounded-lg text-center py-1.5 leading-tight" style="cursor:pointer;' + ring + 'background:' + hmColor(c.v, max) + ';color:' + hmTextOn(hmColor(c.v, max)) + '"><div class="font-bold text-[11px]">' + c.l + '</div><div class="text-[9px]">' + (c.v ? hmShort(c.v) : '-') + '</div></div>';
       }).join('');
       var selCell = cells.filter(function (c) { return c && c.k === HM.sel; })[0];
       var detail = selCell
@@ -3032,6 +3045,35 @@
       }).join('') || '<div class="text-center text-slate-500 py-6">Tidak ada piutang. Semua order sudah lunas.</div>';
       openModal('Piutang Pelanggan',
         '<div class="space-y-2 text-xs"><div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 flex justify-between font-bold text-rose-800"><span>Total piutang (' + rows.length + ' order)</span><span>' + formatRp(total) + '</span></div>' + html + '</div>');
+    }
+
+    // Daftar SEMUA pelanggan yang belum lunas (semua cabang, tanpa filter), dikelompokkan per pelanggan
+    function openBelumLunasModal() {
+      var groups = {}, total = 0, cnt = 0;
+      state.orders.forEach(function (o) {
+        var sv = orderSisa(o);
+        if (sv <= 0) return;
+        var name = String(o.customer || '-').trim() || '-', key = name.toUpperCase();
+        var g = groups[key] = groups[key] || { name: name, phone: '', sisa: 0, rows: [] };
+        if (!g.phone && o.phone && o.phone !== '-') g.phone = o.phone;
+        g.sisa += sv; g.rows.push({ o: o, s: sv });
+        total += sv; cnt++;
+      });
+      var list = Object.keys(groups).map(function (k) { return groups[k]; }).sort(function (a, b) { return b.sisa - a.sisa; });
+      var red = 'color:#dc2626';
+      var html = list.map(function (g) {
+        g.rows.sort(function (a, b) { return String(a.o.createdAt || '').localeCompare(String(b.o.createdAt || '')); });
+        var det = g.rows.map(function (r) {
+          return '<div class="flex justify-between gap-2 text-[11px]" style="' + red + '"><span>' + esc(r.o.id || '') + ' &bull; ' + esc(String(r.o.createdAt || '').slice(0, 10)) + '</span><b>' + formatRp(r.s) + '</b></div>';
+        }).join('');
+        return '<div class="p-2.5 rounded-xl border border-slate-200 space-y-1">' +
+          '<div class="flex justify-between gap-2"><div class="min-w-0"><div class="font-bold break-words" style="' + red + '">' + esc(g.name) + '</div>' +
+          (g.phone ? '<div class="text-[11px]" style="' + red + '">' + esc(g.phone) + '</div>' : '') + '</div>' +
+          '<div class="text-right shrink-0"><div class="font-bold" style="' + red + '">' + formatRp(g.sisa) + '</div><div class="text-[11px]" style="' + red + '">' + g.rows.length + ' order</div></div></div>' +
+          det + '</div>';
+      }).join('') || '<div class="text-center text-slate-500 py-6">Tidak ada yang belum lunas. Semua order sudah lunas.</div>';
+      openModal('Belum Lunas',
+        '<div class="space-y-2 text-xs"><div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 flex justify-between font-bold" style="' + red + '"><span>' + list.length + ' pelanggan &bull; ' + cnt + ' order</span><span>' + formatRp(total) + '</span></div>' + html + '</div>');
     }
 
     var TK = { tunai: 0, non: 0, keluar: 0 };
@@ -3347,15 +3389,19 @@
           return String(pe.at || o.createdAt || '').slice(0, 7) === monthKey ? t + (Number(pe.amount) || 0) : t;
         }, 0);
       }, 0);
+      // Belum lunas = total sisa tagihan semua order (semua cabang, semua waktu)
+      var belumAll = 0, belumCnt = 0;
+      state.orders.forEach(function (o) { var sv = orderSisa(o); if (sv > 0) { belumAll += sv; belumCnt++; } });
       var proses = state.orders.filter(function (o) { return o.status === 'Proses'; }).length;
       var selesai = state.orders.filter(function (o) { return o.status === 'Selesai'; }).length;
       var ambil = state.orders.filter(function (o) { return o.status === 'Ambil'; }).length;
       var el = document.getElementById('stats-sum');
       if (!el) return;
       el.innerHTML = '<div class="space-y-2.5">' +
-        '<div class="grid grid-cols-2 gap-2.5">' +
-          '<div class="p-2 rounded-xl bg-[color:var(--t1)]"><div class="text-[10.5px] text-slate-500">Omzet Order ' + monthLbl + '</div><div class="font-bold text-[13px] text-[color:var(--pd)]">' + formatRp(omzet) + '</div></div>' +
-          '<div class="p-2 rounded-xl bg-emerald-50"><div class="text-[10.5px] text-slate-500">Sudah Lunas ' + monthLbl + '</div><div class="font-bold text-[13px] text-emerald-700">' + formatRp(lunas) + '</div></div>' +
+        '<div class="grid grid-cols-3 gap-2">' +
+          '<div class="p-2 rounded-xl bg-[color:var(--t1)]"><div class="text-[10px] text-slate-500 leading-tight">Omzet Order ' + monthLbl + '</div><div class="font-bold text-[12px] text-[color:var(--pd)]">' + formatRp(omzet) + '</div></div>' +
+          '<div class="p-2 rounded-xl bg-emerald-50"><div class="text-[10px] text-slate-500 leading-tight">Sudah Lunas ' + monthLbl + '</div><div class="font-bold text-[12px] text-emerald-700">' + formatRp(lunas) + '</div></div>' +
+          '<div onclick="openBelumLunasModal()" class="p-2 rounded-xl bg-rose-50 cursor-pointer" style="border:1px solid #fecaca"><div class="text-[10px] leading-tight" style="color:#dc2626">Belum Lunas (' + belumCnt + ')</div><div class="font-bold text-[12px]" style="color:#dc2626">' + formatRp(belumAll) + '</div></div>' +
         '</div>' +
         '<div class="grid grid-cols-3 gap-2.5 text-center">' +
           '<div class="p-2 rounded-xl bg-[#f1f5f9]"><div class="text-slate-500">Proses</div><div class="font-bold text-sm text-[color:var(--p)]">' + proses + '</div></div>' +
@@ -4047,7 +4093,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v47';
+    var APP_VERSION = 'Q.v49';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
