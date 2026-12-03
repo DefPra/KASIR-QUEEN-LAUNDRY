@@ -3339,9 +3339,14 @@
       var monthKey = getLocalDateStr(new Date()).slice(0, 7);
       var monthLbl = HM_MON[new Date().getMonth()] + ' ' + new Date().getFullYear();
       var omzetAll = state.orders.reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
-      var lunasAll = state.orders.reduce(function (s, o) { return s + (o.paid ? Number(o.total || 0) : 0); }, 0);
+      // Lunas = uang yang benar-benar masuk, dihitung dari riwayat pembayaran sesuai TANGGAL PEMBAYARAN (termasuk cicilan)
+      var lunasAll = state.orders.reduce(function (s, o) { return s + orderPaid(o); }, 0);
       var omzet = state.orders.reduce(function (s, o) { return String(o.createdAt || '').slice(0, 7) === monthKey ? s + Number(o.total || 0) : s; }, 0);
-      var lunas = state.orders.reduce(function (s, o) { return (o.paid && String(o.createdAt || '').slice(0, 7) === monthKey) ? s + Number(o.total || 0) : s; }, 0);
+      var lunas = state.orders.reduce(function (s, o) {
+        return s + payEntries(o).reduce(function (t, pe) {
+          return String(pe.at || o.createdAt || '').slice(0, 7) === monthKey ? t + (Number(pe.amount) || 0) : t;
+        }, 0);
+      }, 0);
       var proses = state.orders.filter(function (o) { return o.status === 'Proses'; }).length;
       var selesai = state.orders.filter(function (o) { return o.status === 'Selesai'; }).length;
       var ambil = state.orders.filter(function (o) { return o.status === 'Ambil'; }).length;
@@ -4042,7 +4047,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v46';
+    var APP_VERSION = 'Q.v47';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
