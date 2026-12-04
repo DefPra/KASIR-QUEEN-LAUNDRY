@@ -3203,29 +3203,26 @@
 
     function remindMessage(o, days, stage) {
       var outlet = state.meta.outlet || 'Queen Laundry';
-      var L = ['Halo Bapak/Ibu ' + (o.customer || '') + ','];
+      var sisa = orderSisa(o);
+      var L = [
+        '======================',
+        outlet,
+        'ID Pelanggan : #' + (o.id || ''),
+        'Nama : ' + (o.customer || ''),
+        'Total :' + orderTotal(o),
+        'Pembayaran : ' + (sisa > 0 ? 'Belum Lunas' : 'Lunas')
+      ];
+      if (sisa > 0) L.push('Sisa :' + sisa);
+      L.push('Status : ' + (o.status || 'Selesai'));
+      L.push('');
+      L.push('=====================');
       if (stage <= 0 || days <= 0) {
-        L.push('Cucian Bapak/Ibu di ' + outlet + ' (ID ' + (o.id || '') + ') sudah selesai dan siap diambil.');
+        L.push('Cucian kakak sudah selesai dan siap diambil');
       } else {
-        L.push('Kami ingatkan, cucian Bapak/Ibu di ' + outlet + ' (ID ' + (o.id || '') + ') sudah siap diambil sejak ' + days + ' hari yang lalu.');
-        if (stage === 2) L.push('Mohon diambil segera agar tidak menumpuk.');
-        if (stage >= 3) L.push('Mohon segera diambil, atau hubungi kami jika ada kendala.');
+        L.push('Cucian kakak sudah siap diambil sejak ' + days + ' hari yang lalu');
+        if (stage === 2) L.push('Mohon diambil segera agar tidak menumpuk');
+        if (stage >= 3) L.push('Mohon segera diambil, atau hubungi kami jika ada kendala');
       }
-      L.push('');
-      var est = remindEstText(o);
-      if (est) L.push('Estimasi selesai : ' + est);
-      var total = orderTotal(o), paid = Math.min(total, orderPaid(o)), sisa = orderSisa(o);
-      L.push('Total harga : ' + formatRp(total));
-      if (sisa > 0) {
-        if (paid > 0) L.push('Sudah dibayar : ' + formatRp(paid));
-        L.push('Yang harus dibayar : *' + formatRp(sisa) + '*');
-        L.push('Status : *Belum Lunas*');
-      } else {
-        L.push('Status : *Lunas*');
-      }
-      L.push('');
-      L.push('Terima kasih.');
-      L.push(outlet);
       return L.join('\n');
     }
 
@@ -4118,7 +4115,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v51';
+    var APP_VERSION = 'Q.v53';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
