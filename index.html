@@ -3316,7 +3316,12 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { try { updateRemindBadge(); } catch (e) {} } });
 
     // ===== SETRIKA HARI INI =====
-    function isIronItem(it) { return /komplit|setrika|seprai|satuan/i.test(String(it.name || '')); }
+    // Produk setrika: HANYA ditentukan manual lewat pilihan "Produk Setrika" di Kelola Produk (tanpa tebakan nama).
+    function productIsIron(p) { return !!(p && p.iron === true); }
+    function isIronItem(it) {
+      var prod = (state.products || []).find(function (p) { return p.id === it.prodId; });
+      return productIsIron(prod);
+    }
 
     var ironViewDate = null;
 
@@ -3765,6 +3770,7 @@
           return '<div class="py-2 border-b border-slate-100 flex justify-between items-center gap-2 text-xs">' +
             '<div class="min-w-0"><div class="font-bold text-slate-900 truncate">' + esc(p.name) + '</div><div class="text-[11px] text-slate-500">' + esc(p.cat) + ' &bull; ' + esc(p.unit) + '</div></div>' +
             '<div class="flex items-center gap-2 shrink-0">' +
+              '<button type="button" id="iron-btn-' + esc(p.id) + '" onclick="toggleProductIron(\'' + esc(p.id) + '\')" class="' + ironBtnClass(productIsIron(p)) + '">' + ironBtnLabel(productIsIron(p)) + '</button>' +
               '<span class="font-bold text-[color:var(--pd)]">' + formatRp(p.price) + '</span>' +
               '<button type="button" onclick="confirmDeleteProduct(\'' + esc(p.id) + '\')" class="px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[11px]">Hapus</button>' +
             '</div>' +
@@ -3784,6 +3790,7 @@
                   '<option value="M2">M2</option>' +
                 '</select>' +
               '</div>' +
+              '<label class="flex items-center gap-2 font-semibold text-slate-700"><input type="checkbox" id="new-prod-iron" class="w-4 h-4" /> Produk Setrika (masuk ke Setrika Hari Ini)</label>' +
               '<button type="button" onclick="addNewProduct()" class="w-full py-2 rounded-lg bg-[color:var(--p)] text-white font-bold">Simpan Produk</button>' +
             '</div>' +
             '<div>' + prodRows + '</div>' +
@@ -3935,6 +3942,23 @@
       }
     }
 
+    function ironBtnClass(on) {
+      return 'px-2 py-1 rounded font-bold text-[11px] border ' + (on ? 'bg-emerald-100 text-emerald-700 border-emerald-300' : 'bg-slate-50 text-slate-400 border-slate-200');
+    }
+    function ironBtnLabel(on) { return on ? '&#10003; Setrika' : 'Setrika'; }
+
+    // Ubah status "Produk Setrika" tanpa menutup/menggulung ulang daftar produk
+    function toggleProductIron(prodId) {
+      if (ownerOnly()) return;
+      var p = state.products.find(function (x) { return x.id === prodId; });
+      if (!p) { showToast('Produk tidak ditemukan'); return; }
+      p.iron = !productIsIron(p);
+      persistAll();
+      var b = document.getElementById('iron-btn-' + prodId);
+      if (b) { b.className = ironBtnClass(p.iron); b.innerHTML = ironBtnLabel(p.iron); }
+      showToast(p.iron ? p.name + ': masuk Setrika Hari Ini' : p.name + ': tidak masuk Setrika Hari Ini');
+    }
+
     function addNewProduct() {
       var name = document.getElementById('new-prod-name').value.trim();
       var price = parseInt(document.getElementById('new-prod-price').value, 10) || 0;
@@ -3944,7 +3968,8 @@
         return;
       }
       var unit = cat === 'SATUAN' ? 'Pcs' : (cat === 'M2' ? 'M2' : 'Kg');
-      state.products.unshift({ id: 'P' + Date.now(), name: name, price: price, unit: unit, cat: cat, fav: true });
+      var ironEl = document.getElementById('new-prod-iron');
+      state.products.unshift({ id: 'P' + Date.now(), name: name, price: price, unit: unit, cat: cat, fav: true, iron: !!(ironEl && ironEl.checked) });
       persistAll();
       renderProducts();
       openMenuModal('produk');
@@ -4093,7 +4118,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v49';
+    var APP_VERSION = 'Q.v51';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
