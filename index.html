@@ -660,13 +660,22 @@
       <div class="card-box p-3.5 space-y-2.5">
         <div class="text-[14.5px] font-bold text-slate-900">Cari &amp; Ambil Cucian</div>
         <label class="text-xs font-semibold text-slate-600 block">Jenis Pencarian</label>
-        <select id="order-search-type" onchange="onSearchTypeChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[color:var(--p)] text-sm font-semibold text-[color:var(--p)] outline-none">
+        <select id="order-search-type" onchange="onSearchTypeChange()" class="hidden" aria-hidden="true" tabindex="-1">
           <option value="id">No Order Nota</option>
           <option value="nama" selected>Nama</option>
           <option value="phone">No Ponsel</option>
           <option value="urutan">Urutan Nota</option>
         </select>
-        <input type="text" id="order-search-input" oninput="renderOrdersLists()" placeholder="Tulis nama pelanggan" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-[color:var(--p)]" />
+        <div id="search-type-opts" role="radiogroup" aria-label="Jenis Pencarian" class="flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] font-semibold text-slate-700">
+          <button type="button" role="radio" data-st="id" onclick="selectSearchType('id')" class="flex items-center gap-1.5 py-1"><span class="st-dot inline-block w-3.5 h-3.5 rounded-full border-2" style="border-color:#16a34a"></span>No Order Nota</button>
+          <button type="button" role="radio" data-st="nama" onclick="selectSearchType('nama')" class="flex items-center gap-1.5 py-1"><span class="st-dot inline-block w-3.5 h-3.5 rounded-full border-2" style="border-color:#16a34a;background:#16a34a"></span>Nama</button>
+          <button type="button" role="radio" data-st="phone" onclick="selectSearchType('phone')" class="flex items-center gap-1.5 py-1"><span class="st-dot inline-block w-3.5 h-3.5 rounded-full border-2" style="border-color:#16a34a"></span>No Ponsel</button>
+          <button type="button" role="radio" data-st="urutan" onclick="selectSearchType('urutan')" class="flex items-center gap-1.5 py-1"><span class="st-dot inline-block w-3.5 h-3.5 rounded-full border-2" style="border-color:#16a34a"></span>Urutan Nota</button>
+        </div>
+        <div class="relative">
+          <input type="text" id="order-search-input" oninput="onSearchInput()" placeholder="Tulis nama pelanggan" class="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm outline-none focus:border-[color:var(--p)]" />
+          <button type="button" id="order-search-clear" onclick="clearSearchInput()" aria-label="Hapus teks" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-300 text-white font-bold text-sm leading-none flex items-center justify-center">&times;</button>
+        </div>
         <div class="grid grid-cols-4 gap-1.5 text-xs font-semibold">
           <button type="button" id="flt-search-ALL" onclick="setOrderFilter('search','ALL')" class="py-1.5 rounded-lg bg-[color:var(--p)] text-white">Semua</button>
           <button type="button" id="flt-search-Proses" onclick="setOrderFilter('search','Proses')" class="py-1.5 rounded-lg bg-slate-100 text-slate-700">Proses</button>
@@ -4176,7 +4185,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v54';
+    var APP_VERSION = 'Q.v55';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
@@ -5031,7 +5040,43 @@
       inp.placeholder = SEARCH_HINT[t] || 'Cari...';
       inp.type = (t === 'phone' || t === 'urutan') ? 'tel' : 'text';
       inp.value = '';
+      updateSearchTypeUI();
+      onSearchInput();
+    }
+
+    function selectSearchType(v) {
+      var sel = document.getElementById('order-search-type');
+      if (!sel) return;
+      sel.value = v;
+      onSearchTypeChange();
+    }
+
+    // Titik hijau terisi = jenis pencarian yang dipilih
+    function updateSearchTypeUI() {
+      var sel = document.getElementById('order-search-type');
+      var cur = sel ? sel.value : 'nama';
+      var btns = document.querySelectorAll('#search-type-opts [data-st]');
+      Array.prototype.forEach.call(btns, function (b) {
+        var on = b.getAttribute('data-st') === cur;
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+        b.querySelector('.st-dot').style.background = on ? '#16a34a' : 'transparent';
+      });
+    }
+
+    // Tombol x muncul hanya saat ada teks; menghapus seluruh teks yang diketik
+    function onSearchInput() {
+      var inp = document.getElementById('order-search-input');
+      var x = document.getElementById('order-search-clear');
+      if (x && inp) x.classList.toggle('hidden', !inp.value);
       renderOrdersLists();
+    }
+
+    function clearSearchInput() {
+      var inp = document.getElementById('order-search-input');
+      if (!inp) return;
+      inp.value = '';
+      onSearchInput();
+      inp.focus();
     }
 
     function renderOrdersLists() {
