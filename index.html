@@ -1474,6 +1474,11 @@
       }
     }
 
+    function getNowStampMin() {
+      var d = new Date();
+      var pad = function (n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
     function getLocalDateStr(dateObj) {
       var d = dateObj || new Date();
       var pad = function (n) { return String(n).padStart(2, '0'); };
@@ -3868,6 +3873,7 @@
         var p = state.printer;
         openModal('Pengaturan Outlet & Printer Thermal',
           '<div class="space-y-3 text-xs">' +
+            '<div class="text-center text-[11px] text-slate-400 pt-1">Versi aplikasi: ' + APP_VERSION + '</div>' +
             '<div class="space-y-2">' +
               '<button type="button" onclick="openCloudModal()" class="w-full py-2.5 rounded-xl bg-[color:var(--p)] hover:bg-[color:var(--pd)] text-white font-bold">Sinkronisasi Cloud (Firebase)</button>' +
               '<button type="button" onclick="openStaffModal()" class="w-full py-2.5 rounded-xl bg-[color:var(--pd)] text-white font-bold">Kelola Karyawan (Nama &amp; PIN)</button>' +
@@ -3913,7 +3919,6 @@
             '</div>' +
 '<div id="cs-card" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">' + csCardHtml() + '</div>' +
                         '<button type="button" onclick="saveSettings()" class="w-full py-2.5 rounded-xl bg-[color:var(--p)] text-white font-bold">Simpan Pengaturan</button>' +
-            '<div class="text-center text-[11px] text-slate-400 pt-1">Versi aplikasi: ' + APP_VERSION + '</div>' +
           '</div>'
         );
         return;
@@ -4185,7 +4190,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v55';
+    var APP_VERSION = 'Q.v58';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
@@ -4453,7 +4458,7 @@
     function arsipAmbil() {
       var list = arsipSelected();
       if (!list.length) { showToast('Centang order terlebih dahulu'); return; }
-      list.forEach(function (i) { state.orders[i].status = 'Ambil'; arsipMarkPaid(state.orders[i]); });
+      list.forEach(function (i) { var oo = state.orders[i]; if (oo.status !== 'Ambil' || !oo.takenAt) oo.takenAt = getNowStampMin(); oo.status = 'Ambil'; arsipMarkPaid(oo); });
       persistAll(); renderDashboard(); arsipRender();
       showToast(list.length + ' order dijadikan Ambil (otomatis lunas)');
     }
@@ -5220,6 +5225,7 @@
           '<div class="flex justify-between items-center"><span>Estimasi</span><span class="text-[12.5px]">' + esc(o.estimation || '-') + '</span></div>' +
           '<div class="flex justify-between items-center"><span>Tipe Bayar</span><span>' + esc(o.paymentType || '-') + '</span></div>' +
           '<div class="flex justify-between items-center"><span>Kasir :</span><span>' + esc(o.cashier || '-') + '</span></div>' +
+          (o.status === 'Ambil' ? '<div class="flex justify-between items-center"><span>Tanggal Diambil :</span><span class="text-[12.5px]">' + esc(o.takenAt || '-') + '</span></div>' : '') +
           (o.waSentAt ? '<div class="flex justify-between items-center text-[11.5px] text-emerald-800 font-medium"><span>Nota WA Terakhir :</span><span>' + esc(o.waSentAt) + '</span></div>' : '') +
         '</div>' +
 
@@ -5368,6 +5374,9 @@
       if (!o) return;
       var prevStatus = o.status;
       o.status = status;
+      // Catat tanggal diambil saat status menjadi Ambil; hapus jika status dikembalikan
+      if (status === 'Ambil' && prevStatus !== 'Ambil') o.takenAt = getNowStampMin();
+      else if (status !== 'Ambil') delete o.takenAt;
       // Pengingat cucian: catat tanggal siap diambil; reset riwayat pengingat jika siklus baru
       if (status === 'Selesai' && prevStatus !== 'Selesai') {
         o.readyDate = getLocalDateStr(new Date());
@@ -6530,7 +6539,8 @@
       if (cw && !cw.classList.contains('hidden')) { confirmNo(); return true; }
       var mw = document.getElementById('modal-wrap');
       if (mw && !mw.classList.contains('hidden')) { closeModal(); return true; }
-      var layers = [['stats-screen', closeStatsScreen], ['detail-screen', closeDetailScreen], ['kas-hari-screen', closeKasHariIniScreen], ['estimasi-screen', closeEstimasiScreen], ['cust-screen', closeCustScreen], ['arsip-screen', closeArsipScreen]];
+      // Urut dari layar paling atas (z-index/urutan DOM) ke paling bawah
+      var layers = [['detail-screen', closeDetailScreen], ['kas-hari-screen', closeKasHariIniScreen], ['gk-screen', closeGkScreen], ['estimasi-screen', closeEstimasiScreen], ['cust-screen', closeCustScreen], ['arsip-screen', closeArsipScreen], ['stats-screen', closeStatsScreen]];
       for (var i = 0; i < layers.length; i++) {
         var el = document.getElementById(layers[i][0]);
         if (el && el.classList.contains('open')) { layers[i][1](); return true; }
@@ -6542,10 +6552,16 @@
       var push = function () { try { history.pushState({ ql: 1 }, ''); } catch (e) {} };
       try { history.replaceState({ ql: 0 }, ''); } catch (e) { return; }
       push();
+      var lastExitTap = 0, leaving = false;
       window.addEventListener('popstate', function () {
+        if (leaving) return;
+        // Tutup layar/modal teratas dulu; riwayat selalu diisi ulang agar tombol kembali berikutnya tetap tertangkap
         if (closeTopLayer()) { push(); return; }
+        // Di beranda: tekan kembali 2x dalam 2 detik untuk keluar
+        if (Date.now() - lastExitTap < 2000) { leaving = true; try { history.back(); } catch (e) {} return; }
+        lastExitTap = Date.now();
+        push();
         showToast('Tekan kembali sekali lagi untuk keluar');
-        setTimeout(function () { if (history.state && history.state.ql === 0) push(); }, 2000);
       });
     }
 
