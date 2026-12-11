@@ -4190,7 +4190,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v64';
+    var APP_VERSION = 'Q.v66';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
@@ -4487,6 +4487,7 @@
 
     // ===== LIST PELANGGAN (layar penuh) =====
     var custUI = { mode: 'pick', q: '', sel: {} };
+    var CUST_PAGE_SIZE = 30; // jumlah pelanggan yang tampil per "Load more data"
 
     function openCustScreen(mode) {
       custUI = { mode: mode || 'pick', q: '', sel: {} };
@@ -4503,6 +4504,11 @@
     function custSearch(v) {
       custUI.q = String(v || '').trim().toLowerCase();
       custUI.page = 1;
+      renderCustScreen();
+    }
+
+    function custLoadMore() {
+      custUI.page = (custUI.page || 1) + 1;
       renderCustScreen();
     }
 
@@ -4538,7 +4544,7 @@
         return !q || (String(c.name) + ' ' + String(c.phone)).toLowerCase().indexOf(q) > -1;
       }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
       var total = list.length;
-      list = list.slice(0, (custUI.page || 1) * 200);
+      list = list.slice(0, (custUI.page || 1) * CUST_PAGE_SIZE);
       var html = list.map(function (c) {
         var s = stats[c.id] || stats['n:' + c.name] || { rp: 0, kg: 0, last: '' };
         var id = esc(c.id);
@@ -4558,7 +4564,12 @@
         '</div>';
       }).join('');
       if (!total) html = '<div class="text-center py-10 text-sm text-slate-500">Pelanggan tidak ditemukan.</div>';
-      if (total > list.length) html += '<div class="p-3"><button type="button" onclick="custUI.page = (custUI.page || 1) + 1; renderCustScreen()" class="w-full py-2.5 rounded-xl bg-[color:var(--p)] text-white font-bold text-sm">Tampilkan lebih banyak (' + list.length + ' dari ' + total + ')</button></div>';
+      if (total > list.length) {
+        var sisa = total - list.length;
+        var next = Math.min(CUST_PAGE_SIZE, sisa);
+        html += '<div class="p-3"><button type="button" onclick="custLoadMore()" class="w-full py-3 rounded-xl bg-[color:var(--p)] text-white font-bold text-sm">Load more data (+' + next + ')</button>' +
+          '<div class="text-center text-[11px] text-slate-400 mt-1.5">Tampil ' + list.length + ' dari ' + total + ' pelanggan</div></div>';
+      }
       document.getElementById('cust-body').innerHTML = '<div class="px-4 py-2 text-xs text-slate-500 border-b border-slate-200">Total ' + total + (q ? ' hasil pencarian dari ' + state.customers.length : '') + ' pelanggan</div>' + html + '<div style="height:90px"></div>';
       custUpdateDelLabel();
     }
