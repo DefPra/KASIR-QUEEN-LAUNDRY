@@ -1829,7 +1829,36 @@
 
     var MODAL_FULL_RE = /^(Kelola Produk|Pengaturan Outlet|Setrika Hari Ini|Pengingat Cucian|Keranjang Cucian|Transaksi$)/;
 
+    // Riwayat pop-up bertingkat: tombol kembali mundur satu langkah
+    var MODAL_STACK = [];
+    function modalKey(t) { return String(t || '').replace(/ \(\d+\)$/, ''); }
+    function rememberModal(title) {
+      var wrap = document.getElementById('modal-wrap');
+      if (wrap.classList.contains('hidden')) { MODAL_STACK = []; return; }
+      var key = modalKey(title || 'Informasi');
+      // Kembali membuka pop-up induk (mis. setelah simpan): buang tingkat di atasnya
+      for (var i = 0; i < MODAL_STACK.length; i++) {
+        if (modalKey(MODAL_STACK[i].title) === key) { MODAL_STACK.length = i; return; }
+      }
+      var head = document.getElementById('modal-head').textContent;
+      if (modalKey(head) === key) return;
+      var body = document.getElementById('modal-content'), scroll = body.scrollTop, nodes = [];
+      while (body.firstChild) nodes.push(body.removeChild(body.firstChild));
+      MODAL_STACK.push({ title: head, nodes: nodes, scroll: scroll, full: wrap.classList.contains('modal-full') });
+    }
+    function modalBack() {
+      var prev = MODAL_STACK.pop();
+      if (!prev) { closeModal(); return; }
+      var body = document.getElementById('modal-content');
+      document.getElementById('modal-head').textContent = prev.title;
+      body.innerHTML = '';
+      prev.nodes.forEach(function (n) { body.appendChild(n); });
+      document.getElementById('modal-wrap').classList.toggle('modal-full', prev.full);
+      body.scrollTop = prev.scroll;
+    }
+
     function openModal(title, html, full) {
+      rememberModal(title);
       document.getElementById('modal-head').textContent = title || 'Informasi';
       document.getElementById('modal-content').innerHTML = html || '';
       var wrap = document.getElementById('modal-wrap');
@@ -1839,6 +1868,7 @@
     }
 
     function closeModal() {
+      MODAL_STACK = [];
       var wrap = document.getElementById('modal-wrap');
       wrap.classList.add('hidden');
       wrap.classList.remove('flex');
@@ -4199,7 +4229,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v67';
+    var APP_VERSION = 'Q.v69';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
@@ -5870,45 +5900,6 @@
       return opened;
     }
 
-    // Menampilkan panel interaktif "Nota WhatsApp Siap Dikirim" dengan tautan langsung, salin & kirim ulang
-    function openWhatsAppReadyPanel(idx, isAlt, normalizedPhone, displayPhone, messageText) {
-      var o = state.orders[idx] || {};
-      var waApiUrl = 'https://api.whatsapp.com/send?phone=' + normalizedPhone + '&text=' + encodeURIComponent(messageText);
-      var waMeUrl = 'https://wa.me/' + normalizedPhone + '?text=' + encodeURIComponent(messageText);
-
-      openModal('Nota WhatsApp Siap Dikirim',
-        '<div class="space-y-3 text-xs">' +
-          '<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">' +
-            '<div class="flex justify-between"><span class="text-slate-600">Pelanggan</span><strong class="text-slate-900">' + esc(o.customer || '-') + '</strong></div>' +
-            '<div class="flex justify-between"><span class="text-slate-600">Nomor Tujuan</span><strong class="text-emerald-800 font-mono">+' + esc(normalizedPhone) + '</strong></div>' +
-            (displayPhone && displayPhone !== ('+' + normalizedPhone) ? '<div class="flex justify-between"><span class="text-slate-600">Nomor Tercantum</span><span>' + esc(displayPhone) + '</span></div>' : '') +
-            '<div class="flex justify-between"><span class="text-slate-600">Jenis Nota</span><span class="font-semibold">' + (isAlt ? 'Nota Alternatif' : 'Nota Standar') + '</span></div>' +
-          '</div>' +
-          '<a href="' + esc(waApiUrl) + '" target="_top" rel="noopener noreferrer" onclick="var ord=state.orders[' + idx + ']; if(ord){markWhatsAppSent(ord,\'' + esc(normalizedPhone) + '\');}" class="w-full py-2.5 px-3 rounded-xl bg-[#259b52] hover:bg-[#1f8345] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs">' +
-            '<span>Buka Chat WhatsApp Langsung</span>' +
-          '</a>' +
-          '<div class="grid grid-cols-2 gap-2">' +
-            '<button type="button" id="btn-copy-wa-note" class="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs">Salin Teks Nota</button>' +
-            '<button type="button" onclick="sendOrderWA(' + idx + ',' + (isAlt ? 'true' : 'false') + ')" class="py-2 px-2.5 rounded-xl bg-[color:var(--p)] hover:bg-[color:var(--pd)] text-white font-bold text-xs">Kirim Ulang</button>' +
-          '</div>' +
-          '<div class="text-center">' +
-            '<a href="' + esc(waMeUrl) + '" target="_blank" rel="noopener noreferrer" class="text-[11px] text-[color:var(--pd)] underline">Buka via wa.me (Tab Baru)</a>' +
-          '</div>' +
-          '<div>' +
-            '<label class="font-semibold text-[11px] text-slate-600 block mb-1">Pratinjau Pesan Nota:</label>' +
-            '<textarea id="wa-ready-preview" rows="7" readonly class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-[11px] text-slate-800">' + esc(messageText) + '</textarea>' +
-          '</div>' +
-        '</div>'
-      );
-
-      var copyBtn = document.getElementById('btn-copy-wa-note');
-      if (copyBtn) {
-        copyBtn.onclick = function () {
-          copyReceiptTextToClipboard(messageText);
-        };
-      }
-    }
-
     // Membuka modal input nomor WA hanya jika nomor tercantum kosong atau tidak valid
     function openWhatsAppPhoneModal(idx, isAlt) {
       var o = state.orders[idx];
@@ -5968,8 +5959,8 @@
       var msg = buildWhatsAppReceiptMessage(o, Boolean(isAlt), rawPhone || ('+' + normalized));
       showToast((isAlt ? 'Mengirim Nota Alternatif ke WA +' : 'Mengirim Nota ke WA +') + normalized + '...');
       launchWhatsAppUrl(normalized, msg, o);
+      closeModal();
       openDetailScreenByIndex(idx);
-      openWhatsAppReadyPanel(idx, Boolean(isAlt), normalized, rawPhone, msg);
     }
 
     // Handler utama tombol Kirim Nota WA dan Kirim Nota Alternatif: langsung kirim tanpa modal pemblokir bila nomor valid
@@ -5985,7 +5976,6 @@
       showToast((isAlt ? 'Mengirim Nota Alternatif ke WA +' : 'Mengirim Nota ke WA +') + resolved.normalized + '...');
       launchWhatsAppUrl(resolved.normalized, msg, o);
       openDetailScreenByIndex(idx);
-      openWhatsAppReadyPanel(idx, Boolean(isAlt), resolved.normalized, resolved.rawPhone, msg);
     }
 
     function copyOrderPhone(idx) {
@@ -6751,7 +6741,7 @@
       var cw = document.getElementById('confirm-wrap');
       if (cw && !cw.classList.contains('hidden')) { confirmNo(); return true; }
       var mw = document.getElementById('modal-wrap');
-      if (mw && !mw.classList.contains('hidden')) { closeModal(); return true; }
+      if (mw && !mw.classList.contains('hidden')) { modalBack(); return true; }
       // Urut dari layar paling atas (z-index/urutan DOM) ke paling bawah
       var layers = [['detail-screen', closeDetailScreen], ['kas-hari-screen', closeKasHariIniScreen], ['gk-screen', closeGkScreen], ['estimasi-screen', closeEstimasiScreen], ['cust-screen', closeCustScreen], ['arsip-screen', closeArsipScreen], ['stats-screen', closeStatsScreen]];
       for (var i = 0; i < layers.length; i++) {
@@ -6762,27 +6752,28 @@
       return false;
     }
     function backInit() {
-      var push = function () { try { history.pushState({ ql: 1 }, ''); } catch (e) {} };
-      try { history.replaceState({ ql: 0 }, ''); } catch (e) { return; }
-      push();
-      var lastExitTap = 0, leaving = false;
+      // Chrome/WebView melewati entri riwayat yang dibuat tanpa sentuhan pengguna.
+      // Karena itu beberapa entri penyangga disiapkan sekaligus saat layar disentuh,
+      // sehingga tombol kembali bisa ditekan berturut-turut tanpa keluar aplikasi.
+      var DEPTH = 8, lastExitTap = 0, unwinding = false;
+      var depth = function () { return (history.state && history.state.ql) || 0; };
+      var ensure = function () {
+        try { for (var n = depth() + 1; n <= DEPTH; n++) history.pushState({ ql: n }, ''); } catch (e) {}
+      };
+      try { if (!history.state || !history.state.ql) history.replaceState({ ql: 0 }, ''); } catch (e) { return; }
+      ensure();
       window.addEventListener('popstate', function () {
-        if (leaving) return;
+        if (unwinding) { unwinding = false; return; }
         var handled = false;
         try { handled = closeTopLayer(); } catch (e) { handled = true; }
-        // Riwayat selalu diisi ulang (walau penutupan layar error) agar tombol kembali berikutnya tetap tertangkap
-        if (handled) { push(); return; }
-        // Di beranda: tekan kembali 2x dalam 2 detik untuk keluar
-        if (Date.now() - lastExitTap < 2000) { leaving = true; try { history.back(); } catch (e) {} return; }
+        if (handled) { if (depth() === 0) ensure(); return; }
+        // Di beranda: tekan kembali sekali lagi untuk keluar
+        if (Date.now() - lastExitTap < 2000) { try { history.back(); } catch (e) {} return; }
         lastExitTap = Date.now();
-        push();
+        var n = depth();
+        if (n > 0) { unwinding = true; try { history.go(-n); } catch (e) { unwinding = false; } }
         showToast('Tekan kembali sekali lagi untuk keluar');
       });
-      // Entri riwayat yang dibuat tanpa sentuhan pengguna bisa dilewati tombol kembali (Chrome/WebView HP).
-      // Karena itu pastikan selalu ada entri penyangga yang dibuat dari sentuhan nyata.
-      var ensure = function () {
-        try { if (!history.state || history.state.ql !== 1) history.pushState({ ql: 1 }, ''); } catch (e) {}
-      };
       document.addEventListener('touchend', ensure, true);
       document.addEventListener('click', ensure, true);
     }
