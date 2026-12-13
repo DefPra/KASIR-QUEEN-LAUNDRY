@@ -2761,7 +2761,7 @@
     }
 
     // ===== HEATMAP PENGHASILAN =====
-    var HM = { view: 'day', mode: 'om', sel: '', y: new Date().getFullYear(), m: new Date().getMonth() };
+    var HM = { chart: 'bar', view: 'day', mode: 'om', sel: '', y: new Date().getFullYear(), m: new Date().getMonth() };
     var HM_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
     function hmSums(mode) {
@@ -2880,47 +2880,106 @@
       renderHmBar(cells, max, title);
     }
 
-    // Grafik batang: memakai data, warna, mode, bulan/tahun & pilihan yang sama dengan heatmap
+    // Grafik batang: memakai data, mode, periode & pilihan yang sama dengan heatmap
     function renderHmBar(cells, max, title) {
       var bx = document.getElementById('hm-bar');
       if (!bx) return;
-      var list = cells.filter(function (c) { return c; });
-      var n = list.length, H = 150, gap = n > 20 ? 3 : 6;
-      var todayKey = getLocalDateStr(new Date());
+      var list = cells.filter(function (c) { return c; }), n = list.length;
+      var today = getLocalDateStr(new Date());
       var modeLbl = HM.mode === 'om' ? 'Omset' : 'Pemasukan';
-      var best = null;
-      list.forEach(function (c) { if (c.v > 0 && (!best || c.v > best.v)) best = c; });
-      var sel = list.filter(function (c) { return c.k === HM.sel; })[0];
-      var cap = sel
-        ? esc(sel.t) + ' : <b>' + formatRp(sel.v) + '</b>'
-        : (best ? 'Tertinggi: ' + esc(best.t) + ' : <b>' + formatRp(best.v) + '</b>' : 'Belum ada data pada periode ini');
-      var bars = list.map(function (c) {
-        var h = c.v ? Math.max(4, Math.round(c.v / max * H)) : 2;
-        var isSel = c.k === HM.sel, isToday = c.k === todayKey;
-        var ring = isSel ? 'outline:2px solid #0f172a;' : (isToday ? 'outline:2px solid #e0302b;' : '');
-        var showVal = c.v > 0 && (n <= 12 || isSel);
-        var val = '<div style="height:12px;position:relative;width:100%">' + (showVal ? '<span style="position:absolute;left:50%;bottom:0;transform:translateX(-50%);white-space:nowrap;font-size:8px;line-height:12px;' + (isSel ? 'font-weight:800;color:#0f172a;' : 'color:#475569;') + '">' + hmShort(c.v) + '</span>' : '') + '</div>';
-        return '<div onclick="hmPick(\'' + c.k + '\')" style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer">' + val +
-          '<div style="width:100%;height:' + h + 'px;border-radius:3px 3px 0 0;background:' + hmColor(c.v, max) + ';' + ring + '"></div></div>';
-      }).join('');
-      var lbls = list.map(function (c, i) {
-        var show = HM.view !== 'day' || i === 0 || (i + 1) % 5 === 0 || (i === n - 1 && n % 5 >= 3);
-        return '<div style="flex:1;min-width:0;position:relative;height:12px">' + (show ? '<span style="position:absolute;left:50%;top:2px;transform:translateX(-50%);white-space:nowrap;font-size:8px;color:#64748b;' + (c.k === HM.sel ? 'font-weight:800;color:#0f172a;' : '') + '">' + c.l + '</span>' : '') + '</div>';
-      }).join('');
-      var gut = '<div style="width:30px;position:relative;height:' + (H + 12) + 'px;flex-shrink:0">' +
-        '<span style="position:absolute;right:0;bottom:' + (H - 5) + 'px;font-size:8px;color:#94a3b8">' + hmShort(max) + '</span>' +
-        '<span style="position:absolute;right:0;bottom:' + (Math.round(H / 2) - 5) + 'px;font-size:8px;color:#94a3b8">' + hmShort(Math.round(max / 2)) + '</span>' +
-        '<span style="position:absolute;right:0;bottom:-5px;font-size:8px;color:#94a3b8">0</span></div>';
-      bx.innerHTML = '<div class="p-3 rounded-xl border border-slate-200 space-y-2">' +
-        '<div class="flex items-center justify-between"><div class="font-bold text-[color:var(--pd)]">Grafik Penghasilan</div><div class="text-[10.5px] text-slate-500">' + modeLbl + ' &bull; ' + esc(title) + '</div></div>' +
-        '<div style="display:flex;gap:4px">' + gut +
-          '<div style="flex:1;min-width:0"><div style="position:relative;height:' + (H + 12) + 'px">' +
-            '<div style="position:absolute;left:0;right:0;bottom:' + H + 'px;border-top:1px dashed #e2e8f0"></div>' +
-            '<div style="position:absolute;left:0;right:0;bottom:' + Math.round(H / 2) + 'px;border-top:1px dashed #e2e8f0"></div>' +
-            '<div style="position:absolute;left:0;right:0;bottom:0;border-top:1px solid #cbd5e1"></div>' +
-            '<div style="position:absolute;inset:0;display:flex;align-items:flex-end;gap:' + gap + 'px">' + bars + '</div></div>' +
-          '<div style="display:flex;gap:' + gap + 'px">' + lbls + '</div></div></div>' +
-        '<div class="text-center text-[11px] text-slate-500">' + cap + '</div></div>';
+      var unit = HM.view === 'day' ? 'hari' : HM.view === 'month' ? 'bulan' : 'tahun';
+      var total = 0, elapsed = 0, best = null;
+      list.forEach(function (c) {
+        total += c.v;
+        if (c.k <= today.slice(0, c.k.length)) elapsed++;
+        if (c.v > 0 && (!best || c.v > best.v)) best = c;
+      });
+      var avg = elapsed ? Math.round(total / elapsed) : 0;
+
+      // Perbandingan dengan periode sebelumnya pada rentang tanggal yang sama
+      var trend = '';
+      if (HM.view !== 'year' && elapsed) {
+        var sums = hmSums(HM.mode), prefix, cut = '99';
+        if (HM.view === 'day') {
+          var pm = new Date(HM.y, HM.m - 1, 1);
+          prefix = pm.getFullYear() + '-' + ('0' + (pm.getMonth() + 1)).slice(-2);
+          if (today.slice(0, 7) === list[0].k.slice(0, 7)) cut = today.slice(8);
+        } else {
+          prefix = String(HM.y - 1);
+          if (today.slice(0, 4) === String(HM.y)) cut = today.slice(5);
+        }
+        var prev = 0;
+        Object.keys(sums).forEach(function (k) {
+          if (k.indexOf(prefix + '-') === 0 && k.slice(prefix.length + 1) <= cut) prev += sums[k];
+        });
+        if (prev > 0) {
+          var pct = Math.round((total - prev) / prev * 100), up = pct >= 0;
+          trend = '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ' + (up ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700') + '">' +
+            (up ? '&#9650; ' : '&#9660; ') + Math.abs(pct) + '% vs ' + (HM.view === 'day' ? 'bulan' : 'tahun') + ' lalu</span>';
+        }
+      }
+
+      // Skala sumbu dibulatkan (1, 2, 2,5, 5 x 10^n)
+      var raw = (best ? best.v : 100000) / 4, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+      var step = [1, 2, 2.5, 5, 10].filter(function (s) { return s * mag >= raw; })[0] * mag;
+      var ticks = Math.max(1, Math.ceil((best ? best.v : 100000) / step)), top = step * ticks;
+
+      var W = 320, H = 190, L = 34, R = 4, T = 16, B = 20, ph = H - T - B, slot = (W - L - R) / n;
+      var bw = Math.min(28, slot * 0.66);
+      var y = function (v) { return T + ph - v / top * ph; };
+      var svg = '<defs><linearGradient id="hmg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--p)"/><stop offset="1" style="stop-color:var(--pa)"/></linearGradient></defs>';
+      for (var t = 0; t <= ticks; t++) {
+        var gy = y(step * t);
+        svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + gy + '" y2="' + gy + '" stroke="' + (t ? '#eef2f7' : '#cbd5e1') + '"/>' +
+          '<text x="' + (L - 5) + '" y="' + (gy + 3) + '" text-anchor="end" font-size="8.5" fill="#94a3b8">' + hmShort(step * t) + '</text>';
+      }
+      var sel = null;
+      list.forEach(function (c, i) {
+        var cx = L + slot * i + slot / 2, x = cx - bw / 2, isSel = c.k === HM.sel, isToday = c.k === today.slice(0, c.k.length);
+        if (isSel) { sel = c; svg += '<rect x="' + (L + slot * i) + '" y="' + T + '" width="' + slot + '" height="' + ph + '" fill="#0f172a" opacity="0.06"/>'; }
+        if (c.v > 0 && HM.chart !== 'line') {
+          var h = Math.max(2, c.v / top * ph), r = Math.min(3, bw / 2, h), by = T + ph - h;
+          svg += '<path d="M' + x + ' ' + (T + ph) + 'V' + (by + r) + 'Q' + x + ' ' + by + ' ' + (x + r) + ' ' + by + 'H' + (x + bw - r) + 'Q' + (x + bw) + ' ' + by + ' ' + (x + bw) + ' ' + (by + r) + 'V' + (T + ph) + 'Z" ' +
+            (isSel || isToday ? 'style="fill:var(--pdd)"' : 'fill="url(#hmg)"') + '/>';
+          if (n <= 12) svg += '<text x="' + cx + '" y="' + (by - 4) + '" text-anchor="middle" font-size="8.5" font-weight="600" fill="#475569">' + hmShort(c.v) + '</text>';
+        }
+        if (HM.view !== 'day' || i === 0 || (i + 1) % 5 === 0) {
+          svg += '<text x="' + cx + '" y="' + (H - 6) + '" text-anchor="middle" font-size="8.5" fill="' + (isToday ? '#0f172a' : '#64748b') + '"' + (isToday || isSel ? ' font-weight="700"' : '') + '>' + c.l + '</text>';
+        }
+      });
+      if (HM.chart === 'line' && elapsed) {
+        // Garis hanya sampai periode berjalan; tanggal yang belum tiba tidak digambar
+        var X = function (i) { return L + slot * i + slot / 2; }, last = 0;
+        list.forEach(function (c, i) { if (c.k <= today.slice(0, c.k.length) || c.v > 0) last = i; });
+        var pts = list.slice(0, last + 1).map(function (c, i) { return X(i) + ' ' + y(c.v); }).join(' L');
+        svg += '<path d="M' + pts + ' L' + X(last) + ' ' + (T + ph) + ' L' + X(0) + ' ' + (T + ph) + 'Z" style="fill:var(--p)" opacity="0.13"/>' +
+          '<path d="M' + pts + '" fill="none" style="stroke:var(--p)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+        list.slice(0, last + 1).forEach(function (c, i) {
+          var on = c.k === HM.sel || c.k === today.slice(0, c.k.length);
+          svg += '<circle cx="' + X(i) + '" cy="' + y(c.v) + '" r="' + (on ? 4 : n > 20 ? 1.8 : 3) + '" style="stroke:var(--p);fill:' + (on ? 'var(--pdd)' : '#ffffff') + '" stroke-width="1.5"/>';
+          if (n <= 12 && c.v > 0) svg += '<text x="' + X(i) + '" y="' + (y(c.v) - 7) + '" text-anchor="middle" font-size="8.5" font-weight="600" fill="#475569">' + hmShort(c.v) + '</text>';
+        });
+      }
+      if (avg > 0) svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(avg) + '" y2="' + y(avg) + '" stroke="#f59e0b" stroke-width="1.3" stroke-dasharray="4 3"/>';
+      list.forEach(function (c, i) {
+        svg += '<rect onclick="hmPick(\'' + c.k + '\')" x="' + (L + slot * i) + '" y="0" width="' + slot + '" height="' + H + '" fill="transparent" style="cursor:pointer"/>';
+      });
+
+      var stat = function (label, value) {
+        return '<div class="p-2 rounded-lg bg-slate-50"><div class="text-[10px] text-slate-500">' + label + '</div><div class="font-bold text-[12.5px] text-slate-900">' + value + '</div></div>';
+      };
+      var toggle = '<div class="flex gap-1 p-0.5 rounded-lg bg-slate-100 shrink-0">' + [['bar', 'Batang'], ['line', 'Garis']].map(function (t) {
+        return '<button type="button" onclick="hmSet({chart:\'' + t[0] + '\'})" class="px-3 py-1 rounded-md text-[11px] font-bold ' + (HM.chart === t[0] ? 'bg-[color:var(--p)] text-white' : 'text-slate-600') + '">' + t[1] + '</button>';
+      }).join('') + '</div>';
+      bx.innerHTML = '<div class="p-3 rounded-xl border border-slate-200 bg-white space-y-2">' +
+        '<div class="flex items-center justify-between gap-2"><div class="text-[11px] text-slate-500">' + modeLbl + ' &bull; ' + esc(title) + '</div>' + toggle + '</div>' +
+        '<div class="flex items-center justify-between gap-2"><div class="font-bold text-[20px] text-slate-900">' + formatRp(total) + '</div>' + trend + '</div>' +
+        '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block">' + svg + '</svg>' +
+        '<div class="text-[10px] text-slate-500 text-center"><span style="color:#f59e0b;font-weight:700">- - -</span> rata-rata per ' + unit + '</div>' +
+        '<div class="grid grid-cols-2 gap-2">' +
+          stat('Rata-rata per ' + unit, formatRp(avg)) +
+          (sel ? stat(esc(sel.t), formatRp(sel.v)) : stat(best ? 'Tertinggi: ' + esc(best.t) : 'Tertinggi', best ? formatRp(best.v) : '-')) +
+        '</div></div>';
     }
 
     function renderHeatmapLama() {
@@ -3475,6 +3534,7 @@
 
     function openStatsScreen() {
       if (ownerOnly()) return;
+      HM.chart = 'bar'; // tampilan utama selalu batang
       renderStatsSummary();
       document.getElementById('stats-screen').classList.add('open');
       renderHeatmap();
@@ -4229,7 +4289,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v70';
+    var APP_VERSION = 'Q.v72';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
