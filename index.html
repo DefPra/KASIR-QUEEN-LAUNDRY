@@ -275,6 +275,156 @@
     @keyframes qlWrite { to { clip-path: inset(-30% -10% -30% -10%); } }
     @media (prefers-reduced-motion: reduce) { #ql-splash .ql-fly, #ql-splash .ql-bg { transition-duration: .01ms !important; } #ql-splash .ql-fly * { animation-duration: .01ms !important; } }
   </style>
+  <style id="gm-theme">
+    /* ===== TEMA GABUNGAN: Material 3 Expressive (bentuk, warna, gerak) + Apple Liquid Glass (kaca) ===== */
+    /* Hanya tampilan. Logika aplikasi tidak diubah. Warna mengikuti tema yang dipilih (variabel --p, --pa, --pm, dst). */
+    :root { --gm-glass: rgb(255 255 255 / .6); --gm-edge: rgb(255 255 255 / .8); --gm-hi: inset 0 1px 0 rgb(255 255 255 / .9); --gm-spring: cubic-bezier(.3, 1.6, .5, 1); }
+    html {
+      background:
+        radial-gradient(60% 32% at 95% 0%, rgb(var(--pa-rgb) / .7), transparent 70%),
+        radial-gradient(70% 36% at 0% 46%, rgb(160 130 245 / .24), transparent 70%),
+        radial-gradient(70% 38% at 100% 92%, rgb(var(--pm-rgb) / .32), transparent 70%),
+        linear-gradient(180deg, var(--t1), var(--bg2));
+      background-attachment: fixed;
+    }
+    body { background: transparent; }
+    .app-shell { background: transparent !important; box-shadow: none !important; padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+
+    /* Kaca: header atas */
+    .app-shell > header {
+      background: rgb(255 255 255 / .5) !important;
+      -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
+      border-bottom: .5px solid var(--gm-edge) !important; box-shadow: var(--gm-hi);
+    }
+    #tab-home > section:first-child { background: transparent !important; border-bottom: 0 !important; }
+
+    /* Kartu: bentuk membulat besar + permukaan kaca (blur hanya di kartu utama agar ringan) */
+    .card-box {
+      background: rgb(255 255 255 / .68) !important; border: .5px solid var(--gm-edge) !important;
+      border-radius: 26px !important; box-shadow: var(--gm-hi), 0 6px 20px rgb(var(--pdd-rgb) / .1) !important;
+    }
+    #tab-home .card-box, main > .card-box {
+      background: var(--gm-glass) !important;
+      -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7);
+    }
+
+    /* Bentuk ekspresif: sudut lebih besar di seluruh aplikasi */
+    body .rounded-md { border-radius: 14px; }
+    body .rounded-lg { border-radius: 18px; }
+    body .rounded-xl { border-radius: 22px; }
+    body .rounded-2xl { border-radius: 28px; }
+
+    /* Ikon menu Home: wadah ikon bernada warna (biru, ungu, hijau muda) yang berubah bentuk saat ditekan */
+    .icon-3d-plate {
+      border-radius: 18px; background: rgb(var(--pa-rgb) / .34); border: .5px solid rgb(255 255 255 / .65);
+      box-shadow: var(--gm-hi), 0 3px 8px rgb(var(--pdd-rgb) / .12);
+      transition: border-radius .3s var(--gm-spring), transform .2s var(--gm-spring);
+    }
+    section.grid-cols-4 > *:nth-child(3n+2) .icon-3d-plate { background: rgb(165 135 250 / .26); }
+    section.grid-cols-4 > *:nth-child(3n) .icon-3d-plate { background: rgb(110 210 185 / .3); }
+    section.grid-cols-4 > .card-box:active .icon-3d-plate { border-radius: 50%; }
+
+    /* Tombol: efek tekan membal, tombol utama berkilau tipis */
+    button { transition: scale .2s var(--gm-spring), background-color .15s ease, border-radius .3s var(--gm-spring); }
+    button:not(:disabled):active { scale: .96; }
+    button[class*="bg-[color:var(--p)]"], .cust-btn { box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 6px 14px rgb(var(--p-rgb) / .28); }
+    .status-tile { border-radius: 16px !important; transition: border-radius .3s var(--gm-spring), transform .12s ease, background .15s ease; }
+    .status-tile.active { border-radius: 24px !important; }
+    main .bg-slate-50 { background: rgb(255 255 255 / .6) !important; }
+
+    /* Tab Transaksi */
+    #tab-transaksi { background: transparent !important; }
+    #prod-list {
+      background: rgb(255 255 255 / .62); border: .5px solid var(--gm-edge); border-radius: 26px; overflow: hidden;
+      margin: 8px 12px 0; box-shadow: var(--gm-hi);
+      -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7);
+    }
+    #floating-lanjut-btn {
+      bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important; border-radius: 22px !important;
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 10px 24px rgb(var(--p-rgb) / .35) !important;
+    }
+
+    /* Navigasi bawah: kapsul kaca mengambang, tab aktif berupa lensa kaca */
+    .bottom-nav {
+      left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: calc(100% - 28px); max-width: 412px;
+      border-radius: 34px; padding: 5px !important; background: rgb(var(--pdd-rgb) / .5);
+      -webkit-backdrop-filter: blur(26px) saturate(1.9); backdrop-filter: blur(26px) saturate(1.9);
+      border: .5px solid rgb(255 255 255 / .38);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), inset 0 -1px 0 rgb(255 255 255 / .12), 0 10px 28px rgb(var(--pdd-rgb) / .35);
+    }
+    .bottom-nav > button { border-radius: 28px; padding: 5px 0; transition: background-color .3s ease, box-shadow .3s ease, scale .2s var(--gm-spring); }
+    .bottom-nav > button.opacity-100 { background: rgb(255 255 255 / .24); box-shadow: inset 0 1px 0 rgb(255 255 255 / .65), inset 0 0 0 .5px rgb(255 255 255 / .35); }
+
+    /* Layar penuh: latar gradasi yang sama, bilah atas dan isi berupa kaca */
+    #detail-screen, #kas-hari-screen, #estimasi-screen, #cust-screen, #gk-screen, #arsip-screen, #stats-screen {
+      background:
+        radial-gradient(60% 30% at 95% 0%, rgb(var(--pa-rgb) / .6), transparent 70%),
+        radial-gradient(70% 36% at 0% 60%, rgb(160 130 245 / .2), transparent 70%),
+        linear-gradient(180deg, var(--t1), var(--bg2)) !important;
+    }
+    [id$="-screen"] > .bg-white {
+      background: rgb(255 255 255 / .55) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7);
+    }
+    #gk-body { background: transparent !important; }
+
+    /* Pop-up: lembar kaca dengan latar buram */
+    #modal-wrap, #confirm-wrap, #login-wrap { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+    #modal-wrap > div.bg-white, #confirm-wrap > div, #login-wrap > div {
+      background: rgb(255 255 255 / .8) !important; border: .5px solid var(--gm-edge);
+      -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
+      box-shadow: var(--gm-hi), 0 20px 50px rgb(var(--pdd-rgb) / .3) !important;
+    }
+    #modal-wrap:not(.modal-full) > div { border-radius: 30px 30px 0 0; }
+
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .card-box, .app-shell > header, #prod-list, [id$="-screen"] > .bg-white { background: rgb(255 255 255 / .94) !important; }
+      .bottom-nav { background: rgb(var(--pd-rgb)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button, .status-tile, .icon-3d-plate, .bottom-nav > button { transition: none !important; }
+    }
+  
+    /* ===== TRANSISI PINDAH TAB: pudar + geser halus (arah mengikuti urutan tab) ===== */
+    body { --gm-dx: 18px; }
+    body[data-tab-dir="back"] { --gm-dx: -18px; }
+    @keyframes gmFade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes gmSlide { from { opacity: 0; transform: translateX(var(--gm-dx, 18px)); } to { opacity: 1; transform: none; } }
+    #tab-home, #tab-transaksi, #tab-search, #tab-orders { animation: gmFade .28s ease backwards; }
+    :is(#tab-home, #tab-transaksi, #tab-search, #tab-orders) > *:not(#floating-lanjut-btn) { animation: gmSlide .36s cubic-bezier(.2, .8, .2, 1) backwards; }
+    :is(#tab-home, #tab-transaksi, #tab-search, #tab-orders) > *:nth-child(2):not(#floating-lanjut-btn) { animation-delay: .04s; }
+    :is(#tab-home, #tab-transaksi, #tab-search, #tab-orders) > *:nth-child(3):not(#floating-lanjut-btn) { animation-delay: .08s; }
+    :is(#tab-home, #tab-transaksi, #tab-search, #tab-orders) > *:nth-child(n+4):not(#floating-lanjut-btn) { animation-delay: .12s; }
+    @media (prefers-reduced-motion: reduce) {
+      #tab-home, #tab-transaksi, #tab-search, #tab-orders, :is(#tab-home, #tab-transaksi, #tab-search, #tab-orders) > * { animation: none !important; }
+    }
+  
+    /* ===== TRANSISI LAYAR PENUH: naik dari bawah ===== */
+    @keyframes gmRise { from { opacity: 0; transform: translateX(-50%) translateY(40px); } to { opacity: 1; transform: translateX(-50%); } }
+    #detail-screen.open, #kas-hari-screen.open, #estimasi-screen.open, #cust-screen.open,
+    #gk-screen.open, #arsip-screen.open, #stats-screen.open { animation: gmRise .4s cubic-bezier(.2, .9, .25, 1) backwards; }
+
+    /* ===== TRANSISI POP-UP: muncul membal seperti kaca ===== */
+    @keyframes gmSheet { from { opacity: 0; transform: translateY(44px) scale(.98); } to { opacity: 1; transform: none; } }
+    @keyframes gmPopScale { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: none; } }
+    #modal-wrap, #confirm-wrap, #login-wrap { animation: gmFade .22s ease backwards; }
+    #modal-wrap > div { animation: gmSheet .45s cubic-bezier(.3, 1.35, .5, 1) backwards; }
+    #confirm-wrap > div, #login-wrap > div { animation: gmPopScale .4s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+
+    /* ===== TRANSISI DAFTAR ORDER: muncul bertahap (hanya saat tab baru dibuka) ===== */
+    @keyframes gmItem { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
+    body.gm-enter :is(#data-order-list, #search-order-list) > * { animation: gmItem .34s cubic-bezier(.2, .8, .2, 1) .26s backwards; }
+    body.gm-enter :is(#data-order-list, #search-order-list) > *:nth-child(2) { animation-delay: .31s; }
+    body.gm-enter :is(#data-order-list, #search-order-list) > *:nth-child(3) { animation-delay: .36s; }
+    body.gm-enter :is(#data-order-list, #search-order-list) > *:nth-child(4) { animation-delay: .41s; }
+    body.gm-enter :is(#data-order-list, #search-order-list) > *:nth-child(5) { animation-delay: .46s; }
+    body.gm-enter :is(#data-order-list, #search-order-list) > *:nth-child(n+6) { animation-delay: .5s; }
+    @media (prefers-reduced-motion: reduce) {
+      #detail-screen.open, #kas-hari-screen.open, #estimasi-screen.open, #cust-screen.open, #gk-screen.open, #arsip-screen.open, #stats-screen.open,
+      #modal-wrap, #confirm-wrap, #login-wrap, #modal-wrap > div, #confirm-wrap > div, #login-wrap > div,
+      body.gm-enter :is(#data-order-list, #search-order-list) > * { animation: none !important; }
+    }
+  </style>
 </head>
 <body>
 
@@ -4289,7 +4439,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v72';
+    var APP_VERSION = 'Q.v75';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
@@ -7374,5 +7524,27 @@
     renderOrdersLists();
     qlSplash();
   </script>
+<script>
+  /* Arah transisi tab: hanya menandai arah (maju/mundur) untuk animasi, tidak mengubah perilaku pindah tab */
+  (function () {
+    try {
+      var order = ['home', 'transaksi', 'search', 'orders'];
+      var orig = window.switchTab;
+      if (typeof orig !== 'function') return;
+      window.switchTab = function (tab) {
+        try {
+          var prev = order.indexOf(state.activeTab), next = order.indexOf(tab);
+          document.body.setAttribute('data-tab-dir', (prev > -1 && next > -1 && next < prev) ? 'back' : 'fwd');
+        } catch (e) {}
+        try {
+          document.body.classList.add('gm-enter');
+          clearTimeout(window.__gmEnterT);
+          window.__gmEnterT = setTimeout(function () { document.body.classList.remove('gm-enter'); }, 1000);
+        } catch (e) {}
+        return orig.apply(this, arguments);
+      };
+    } catch (e) {}
+  })();
+</script>
 </body>
 </html>
