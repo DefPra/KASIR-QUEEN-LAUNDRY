@@ -396,7 +396,7 @@
     /* ===== TRANSISI LAYAR PENUH: naik dari bawah ===== */
     @keyframes gmRise { from { opacity: 0; transform: translateX(-50%) translateY(40px); } to { opacity: 1; transform: translateX(-50%); } }
     #detail-screen.open, #kas-hari-screen.open, #estimasi-screen.open, #cust-screen.open,
-    #gk-screen.open, #arsip-screen.open, #stats-screen.open { animation: gmRise .4s cubic-bezier(.2, .9, .25, 1) backwards; will-change: transform, opacity; }
+    #gk-screen.open, #arsip-screen.open, #stats-screen.open { animation: gmRise .4s cubic-bezier(.2, .9, .25, 1) backwards; }
 
     /* ===== TRANSISI POP-UP: muncul membal seperti kaca ===== */
     @keyframes gmSheet { from { opacity: 0; transform: translateY(44px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -424,6 +424,272 @@
       #modal-wrap, #confirm-wrap, #login-wrap, #modal-wrap > div, #confirm-wrap > div, #login-wrap > div,
       body.gm-enter :is(#data-order-list, #search-order-list) > * { animation: none !important; }
     }
+  </style>
+  <style id="est-theme">
+    /* ===== TAMPILAN ESTIMASI: kaca (Liquid Glass) + kartu bulat (M3 Expressive). Hanya tampilan. ===== */
+    #estimasi-screen > .bg-white .est-hbtn, #estimasi-screen .est-hbtn {
+      width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 14px; background: rgb(var(--p-rgb) / .1); transition: scale .2s var(--gm-spring), background-color .2s ease;
+    }
+    #estimasi-screen .est-hbtn:active { scale: .9; background: rgb(var(--p-rgb) / .2); }
+    #estimasi-body { padding: 12px 14px 40px; }
+    .est-glass {
+      background: rgb(255 255 255 / .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi), 0 4px 14px rgb(var(--pdd-rgb) / .08);
+    }
+    .est-date { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 24px; }
+    .est-date-ic { width: 42px; height: 42px; border-radius: 16px; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--pm), var(--pd)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4); }
+    .est-cap { font-size: 11px; color: #64748b; font-weight: 500; }
+    .est-date-txt { font-size: 15px; font-weight: 700; color: #0f172a; margin-top: 1px; }
+    .est-date-input { width: 128px; flex-shrink: 0; font-size: 12px; color: #1e293b; background: rgb(255 255 255 / .85); border: .5px solid rgb(var(--p-rgb) / .25); border-radius: 999px; padding: 7px 10px; outline: none; }
+    .est-filter { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+    .est-step { flex-shrink: 0; padding: 11px 15px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: var(--pd);
+      background: rgb(255 255 255 / .7); border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi); transition: scale .2s var(--gm-spring); }
+    .est-step:active { scale: .92; }
+    .est-select-wrap { position: relative; flex: 1; min-width: 0; }
+    .est-select { width: 100%; appearance: none; -webkit-appearance: none; padding: 11px 38px 11px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; color: #0f172a; outline: none;
+      background: rgb(255 255 255 / .7); border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi); }
+    .est-select:focus { border-color: var(--p); }
+    .est-select-ic { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--pd); }
+    .est-summary { margin-top: 12px; padding: 14px; border-radius: 28px; color: #fff;
+      background: linear-gradient(135deg, var(--pm) 0%, var(--pd) 60%, var(--pdd) 100%);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 10px 22px rgb(var(--pdd-rgb) / .28); }
+    .est-sum-top { font-size: 12px; font-weight: 600; opacity: .85; letter-spacing: .02em; margin-bottom: 8px; }
+    .est-sum-row { display: grid; grid-template-columns: .8fr .9fr 1.7fr; gap: 8px; }
+    .est-sum-box { background: rgb(255 255 255 / .16); border: .5px solid rgb(255 255 255 / .28); border-radius: 18px; padding: 8px 10px; min-width: 0; }
+    .est-sum-num { font-size: 17px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .est-sum-rp .est-sum-num { font-size: 16px; }
+    .est-sum-lbl { font-size: 10.5px; opacity: .8; margin-top: 2px; }
+    .est-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .est-card { position: relative; overflow: hidden; padding: 13px 14px 13px 18px; border-radius: 24px; cursor: pointer;
+      background: rgb(255 255 255 / .74); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi), 0 4px 14px rgb(var(--pdd-rgb) / .08); transition: scale .2s var(--gm-spring); }
+    .est-card:active { scale: .98; }
+    .est-card::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0; background: #f43f5e; }
+    .est-card.est-paid::before { background: #10b981; }
+    .est-id { display: inline-block; font-size: 11.5px; font-weight: 700; color: var(--p); background: rgb(var(--p-rgb) / .1); padding: 2px 9px; border-radius: 999px; }
+    .est-name { font-size: 16px; font-weight: 700; color: #0f172a; margin-top: 5px; line-height: 1.25; }
+    .est-meta { font-size: 12.5px; color: #334155; margin-top: 2px; }
+    .est-meta span { font-size: 11px; color: #64748b; }
+    .est-price { font-size: 16px; font-weight: 800; color: #0f172a; }
+    .est-time { font-size: 11px; color: #64748b; margin-top: 3px; }
+    .est-badge { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .est-empty { margin-top: 12px; padding: 24px 18px; border-radius: 28px; text-align: center; display: flex; flex-direction: column; gap: 10px; }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .est-glass, .est-card, .est-step, .est-select { background: rgb(255 255 255 / .95); }
+    }
+    @media (prefers-reduced-motion: reduce) { .est-card, .est-step, #estimasi-screen .est-hbtn { transition: none !important; } }
+  </style>
+  <style id="oh-theme">
+    /* ===== TAMPILAN ORDER HARI INI: kaca + kartu bulat, sama dengan Estimasi. Hanya tampilan. ===== */
+    #modal-wrap > div:has(.oh-wrap) {
+      background:
+        radial-gradient(60% 30% at 95% 0%, rgb(var(--pa-rgb) / .6), transparent 70%),
+        radial-gradient(70% 36% at 0% 60%, rgb(160 130 245 / .2), transparent 70%),
+        linear-gradient(180deg, var(--t1), var(--bg2)) !important;
+    }
+    #modal-wrap > div:has(.oh-wrap) > div:first-child {
+      background: rgb(255 255 255 / .86) !important; color: #0f172a !important;
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      border-bottom: .5px solid var(--gm-edge); box-shadow: var(--gm-hi);
+    }
+    #modal-wrap > div:has(.oh-wrap) > div:first-child h3 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+    #modal-wrap > div:has(.oh-wrap) > div:first-child button {
+      width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 14px; background: rgb(var(--p-rgb) / .1); color: var(--p);
+    }
+    #modal-wrap > div:has(.oh-wrap) #modal-content { padding: 12px 14px 16px; }
+    .oh-count { font-size: 12.5px; color: #475569; margin: 2px 2px 10px; }
+    .oh-count-num { display: inline-block; min-width: 24px; text-align: center; padding: 1px 9px; margin-right: 4px; border-radius: 999px; color: #fff; font-weight: 800;
+      background: linear-gradient(135deg, var(--pm), var(--pd)); }
+    .oh-list { display: flex; flex-direction: column; gap: 10px; }
+    .oh-card { padding: 14px; border-radius: 26px; display: flex; flex-direction: column; gap: 10px;
+      background: rgb(255 255 255 / .74); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi), 0 4px 14px rgb(var(--pdd-rgb) / .08); }
+    .oh-no { width: 30px; height: 30px; flex-shrink: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #fff;
+      background: linear-gradient(135deg, var(--pm), var(--pd)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4); }
+    .oh-name { font-size: 16.5px; font-weight: 800; color: var(--pdd); line-height: 1.25; }
+    .oh-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12.5px; color: #1e293b; }
+    .oh-chip { background: rgb(var(--p-rgb) / .08); border: .5px solid rgb(var(--p-rgb) / .14); border-radius: 18px; padding: 8px 11px; min-width: 0; font-weight: 600; }
+    .oh-lbl { font-size: 10.5px; font-weight: 700; color: #64748b; margin-bottom: 2px; letter-spacing: .01em; }
+    .oh-prod { font-size: 12.5px; color: #334155; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 18px; background: rgb(255 255 255 / .6); }
+    .oh-total { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; border-radius: 999px; font-size: 14px; font-weight: 800; color: #be123c; background: rgb(244 63 94 / .1); }
+    .oh-empty { margin-top: 6px; padding: 28px 18px; text-align: center; font-size: 14px; color: #64748b; border-radius: 28px;
+      background: rgb(255 255 255 / .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi); }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .oh-card, .oh-empty { background: rgb(255 255 255 / .95); } }
+  </style>
+  <style id="kas-theme">
+    /* ===== TAMPILAN KAS HARI INI: kaca + kartu bulat, sama dengan Estimasi. Hanya tampilan. ===== */
+    .kas-wrap { padding: 12px 14px 0; display: flex; flex-direction: column; gap: 10px; }
+    .kas-export { width: 100%; padding: 13px 16px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 15px;
+      background: linear-gradient(135deg, #2f9a63, #1d6b43); box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 8px 18px rgb(29 107 67 / .28); transition: scale .2s var(--gm-spring); }
+    .kas-export:active { scale: .97; }
+    .kas-period { align-self: center; display: flex; flex-direction: column; align-items: center; padding: 6px 18px; border-radius: 999px; font-size: 12px; color: #475569;
+      background: rgb(255 255 255 / .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi); }
+    .kas-period b { font-size: 13px; color: #0f172a; font-weight: 700; }
+    .kas-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; border-radius: 30px; color: #fff;
+      background: linear-gradient(135deg, var(--pm) 0%, var(--pd) 60%, var(--pdd) 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 10px 22px rgb(var(--pdd-rgb) / .28); }
+    .kas-hero-box { background: rgb(255 255 255 / .16); border: .5px solid rgb(255 255 255 / .28); border-radius: 22px; padding: 12px; min-width: 0; }
+    .kas-hero-lbl { font-size: 12px; font-weight: 600; opacity: .9; }
+    .kas-hero-lbl svg { color: #fff !important; }
+    .kas-hero-val { font-size: 19px; font-weight: 800; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kas-grid3 { grid-template-columns: 1fr 1fr 1fr; }
+    .kas-tile { padding: 12px 14px; border-radius: 22px; min-width: 0;
+      background: rgb(255 255 255 / .74); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi), 0 4px 14px rgb(var(--pdd-rgb) / .08); }
+    .kas-lbl { font-size: 11.5px; font-weight: 600; color: #64748b; }
+    .kas-tile svg { color: var(--p) !important; }
+    .kas-val { font-size: 16px; font-weight: 800; color: #0f172a; margin-top: 3px; line-height: 1.2; overflow-wrap: anywhere; }
+    .kas-grid3 .kas-val { font-size: 14px; }
+    .kas-warn .kas-val { color: #b45309; }
+    .kas-out-t .kas-val { color: #be123c; }
+    .kas-good .kas-val { color: #047857; }
+    .kas-list { padding: 14px 14px 0; display: flex; flex-direction: column; gap: 10px; }
+    .kas-sec { font-size: 13px; font-weight: 700; color: #475569; margin: 2px 4px 0; }
+    .kas-entry { position: relative; overflow: hidden; padding: 13px 14px 13px 18px; border-radius: 24px;
+      background: rgb(255 255 255 / .74); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi), 0 4px 14px rgb(var(--pdd-rgb) / .08); }
+    .kas-entry::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0; background: #10b981; }
+    .kas-entry.kas-out::before { background: #f43f5e; }
+    .kas-type { font-size: 13px; font-weight: 700; color: var(--pd); background: rgb(var(--p-rgb) / .1); padding: 2px 11px; border-radius: 999px; }
+    .kas-entry.kas-out .kas-type { color: #be123c; background: rgb(244 63 94 / .1); }
+    .kas-amt { font-size: 16px; font-weight: 800; color: #0f172a; }
+    .kas-desc { margin-top: 8px; font-size: 13.5px; line-height: 1.35; color: #1e293b; }
+    .kas-ts { margin-top: 3px; font-size: 11.5px; color: #64748b; }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .kas-tile, .kas-entry, .kas-period { background: rgb(255 255 255 / .95); } }
+    @media (prefers-reduced-motion: reduce) { .kas-export { transition: none !important; } }
+  </style>
+  <style id="cust-theme">
+    /* ===== TAMPILAN LIST PELANGGAN: kaca + kartu bulat, sama dengan Estimasi. Hanya tampilan. ===== */
+    #cust-screen h2 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; color: #0f172a; }
+    #cust-screen > div:first-child button.rounded-xl { border-radius: 999px; padding: 6px 11px; font-size: 11px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 3px 8px rgb(var(--pdd-rgb) / .2); transition: scale .2s var(--gm-spring); }
+    #cust-screen > div:first-child button.rounded-xl:active { scale: .92; }
+    #cust-screen > .p-3.bg-white { background: transparent !important; padding: 8px 12px 4px; gap: 6px; }
+    #cust-screen > .p-3 > div {
+      border-radius: 999px !important; padding: 8px 13px !important; background: rgb(255 255 255 / .7) !important;
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: .5px solid var(--gm-edge) !important; box-shadow: var(--gm-hi) !important;
+    }
+    #cust-screen > .p-3 > div:focus-within { border-color: var(--p) !important; }
+    #cust-screen > .p-3 > button { width: 38px; height: 38px; border-radius: 13px !important; flex-shrink: 0; transition: scale .2s var(--gm-spring); }
+    #cust-screen > .p-3 > button:active { scale: .9; }
+    #cust-screen > .p-3 > button:first-of-type { background: linear-gradient(135deg, var(--pm), var(--pd)) !important; }
+    #cust-body { padding: 2px 12px 0; }
+    #cust-body > div:first-child:not(.cust-row) {
+      display: inline-block; margin: 4px 2px 8px; padding: 3px 12px; border-radius: 999px; font-size: 11px; color: #475569;
+      background: rgb(255 255 255 / .62); border: .5px solid var(--gm-edge) !important; box-shadow: var(--gm-hi);
+    }
+    .cust-row { align-items: center; margin-bottom: 7px; padding: 8px 12px; border-radius: 20px; border-bottom: 0;
+      background: rgb(255 255 255 / .74); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi), 0 4px 14px rgb(var(--pdd-rgb) / .08); }
+    .cust-row input[type="checkbox"] { accent-color: var(--p); width: 19px !important; height: 19px !important; margin-top: 0 !important; align-self: center; }
+    .cust-row > div:first-child { align-items: center; }
+    .cust-av { width: 32px; height: 32px; flex-shrink: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 800; color: #fff;
+      background: linear-gradient(135deg, var(--pm), var(--pd)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4); }
+    .cust-row .cust-btn { border-radius: 999px; padding: 4px 13px; font-size: 11px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 4px 10px rgb(var(--p-rgb) / .25); }
+    .cust-row > div:last-child { display: flex; flex-direction: column; align-items: flex-end; }
+    #cust-screen > button[title="Tambah Pelanggan"] { background: linear-gradient(135deg, var(--pm), var(--pd)) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 10px 22px rgb(var(--pdd-rgb) / .35) !important; }
+    #cust-body > .p-3 button { border-radius: 999px !important; }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .cust-row, #cust-screen > .p-3 > div { background: rgb(255 255 255 / .95) !important; } }
+    @media (prefers-reduced-motion: reduce) { #cust-screen button { transition: none !important; } }
+      .cust-row .text-\[14\.5px\] { font-size: 13.5px; }
+    .cust-row .text-\[12px\], .cust-row .text-\[11\.5px\] { font-size: 11px; }
+    .cust-row > div:first-child { gap: 8px !important; }
+  </style>
+  <style id="fm-theme">
+    /* ===== TAMPILAN FORM PELANGGAN (Pelanggan Baru & Edit Pelanggan): kaca + bentuk bulat. Hanya tampilan. ===== */
+    #modal-wrap > div:has(.fm-wrap) {
+      background:
+        radial-gradient(60% 30% at 95% 0%, rgb(var(--pa-rgb) / .6), transparent 70%),
+        radial-gradient(70% 36% at 0% 60%, rgb(160 130 245 / .2), transparent 70%),
+        linear-gradient(180deg, var(--t1), var(--bg2)) !important;
+    }
+    #modal-wrap > div:has(.fm-wrap) > div:first-child {
+      background: rgb(255 255 255 / .86) !important; color: #0f172a !important;
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      border-bottom: .5px solid var(--gm-edge); box-shadow: var(--gm-hi);
+    }
+    #modal-wrap > div:has(.fm-wrap) > div:first-child h3 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+    #modal-wrap > div:has(.fm-wrap) > div:first-child button {
+      width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 13px; background: rgb(var(--p-rgb) / .1); color: var(--p);
+    }
+    #modal-wrap > div:has(.fm-wrap) #modal-content { padding: 16px 16px 20px; }
+    .fm-wrap { display: flex; flex-direction: column; gap: 14px; }
+    .fm-wrap > div { margin: 0; }
+    .fm-wrap label { font-size: 12.5px; color: #334155; margin: 0 0 6px 6px; }
+    .fm-wrap input {
+      border-radius: 999px !important; padding: 12px 18px !important; font-size: 14.5px !important; color: #0f172a;
+      background: rgb(255 255 255 / .72); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      border: .5px solid var(--gm-edge) !important; box-shadow: var(--gm-hi), 0 2px 8px rgb(var(--pdd-rgb) / .06); outline: none;
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+    .fm-wrap input:focus { border-color: var(--p) !important; box-shadow: var(--gm-hi), 0 0 0 3px rgb(var(--p-rgb) / .18); }
+    .fm-wrap input::placeholder { color: #94a3b8; }
+    .fm-wrap > button {
+      margin-top: 4px; padding: 14px 16px !important; border-radius: 999px !important; font-size: 15px !important; color: #fff;
+      background: linear-gradient(135deg, var(--pm), var(--pd)) !important;
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 10px 22px rgb(var(--pdd-rgb) / .3); transition: scale .2s var(--gm-spring);
+    }
+    .fm-wrap > button:active { scale: .97; }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .fm-wrap input { background: rgb(255 255 255 / .95); } }
+    @media (prefers-reduced-motion: reduce) { .fm-wrap > button, .fm-wrap input { transition: none !important; } }
+  </style>
+  <style id="dt-theme">
+    /* ===== TAMPILAN DETAIL ORDER + judul Statistik: kaca + kartu bulat, sama dengan Estimasi. Hanya tampilan. ===== */
+    #detail-screen h2, #stats-screen h2 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; color: #0f172a; }
+    #detail-screen h2 { font-size: 19px; }
+    #detail-body { padding: 0 14px 12px; }
+    .dt-glass, .dt-head, .dt-info, .dt-items, .dt-total, .dt-note {
+      background: rgb(255 255 255 / .72); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi), 0 4px 14px rgb(var(--pdd-rgb) / .08);
+    }
+    .dt-head { margin-top: 12px; padding: 16px 14px; border-radius: 28px; text-align: center; }
+    .dt-head > div:first-child { font-size: 22px; font-weight: 800; color: var(--pdd); letter-spacing: -.01em; }
+    .dt-info { margin-top: 10px; padding: 14px 16px; border-radius: 28px; }
+    .dt-info > div:nth-child(1) { padding-bottom: 8px; margin-bottom: 4px; border-bottom: .5px solid rgb(var(--p-rgb) / .18); }
+    .dt-info > div:nth-child(1) > span:first-child { font-weight: 700; color: var(--p); background: rgb(var(--p-rgb) / .1); padding: 2px 11px; border-radius: 999px; }
+    .dt-info > div:nth-child(2) { font-size: 16px; font-weight: 800; }
+    .dt-items { margin-top: 10px; border-radius: 28px; overflow: hidden; }
+    .dt-sec { padding: 11px 16px 8px; font-size: 13px; font-weight: 700; color: #475569; text-align: left; }
+    .dt-item { padding: 11px 16px; border-top: .5px solid rgb(var(--p-rgb) / .14); }
+    .dt-btn { border-radius: 999px; background: linear-gradient(135deg, var(--pm), var(--pd));
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 8px 18px rgb(var(--pdd-rgb) / .28); transition: scale .2s var(--gm-spring); }
+    .dt-btn:active { scale: .96; }
+    .dt-note { border-radius: 22px; }
+    .dt-note:focus { border-color: var(--p); box-shadow: var(--gm-hi), 0 0 0 3px rgb(var(--p-rgb) / .18); }
+    /* Status: tiga ubin mengambang terpisah, ukuran sedikit lebih kecil */
+    .dt-status { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 0 !important; box-shadow: none !important;
+      overflow: visible; gap: 8px; padding: 2px 6px 8px; }
+    .dt-status .status-tile { border: .5px solid var(--gm-edge) !important; border-radius: 20px !important; padding: 9px 6px !important; gap: 4px !important;
+      background: rgb(255 255 255 / .72); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #3d5269;
+      box-shadow: var(--gm-hi), 0 8px 18px rgb(var(--pdd-rgb) / .16); transition: scale .2s var(--gm-spring), box-shadow .2s ease; }
+    .dt-status .status-tile.active { color: #fff; background: linear-gradient(135deg, var(--pm), var(--pd));
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 10px 22px rgb(var(--pdd-rgb) / .32); }
+    .dt-status .status-tile:active { scale: .94; transform: none; }
+    .dt-status .status-3d-svg { width: 26px; height: 26px; }
+    .dt-status-wrap { padding: 0 6px; }
+    .dt-status-title { text-align: center; font-size: 10.5px; font-weight: 700; color: #64748b; margin-bottom: 1px; line-height: 1.2; }
+    .act-dock .dt-status { padding: 2px 4px 6px; gap: 6px; }
+    /* ubin ringkas: ikon di samping teks */
+    .act-dock .dt-status .status-tile { flex-direction: row !important; padding: 6px 4px !important; gap: 5px !important; border-radius: 16px !important; }
+    .act-dock .dt-status .status-3d-svg { width: 20px; height: 20px; }
+    .act-dock .dt-status .status-tile span { font-size: 11.5px !important; }
+    .act-dock .dt-status .status-tile { box-shadow: var(--gm-hi), 0 4px 10px rgb(var(--pdd-rgb) / .14); }
+    .act-dock .dt-status .status-tile.active { box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 6px 14px rgb(var(--pdd-rgb) / .3); }
+    .dt-status .status-tile span { font-size: 12px !important; }
+    .dt-total { margin: 8px 0 0; padding: 14px 16px; border-radius: 28px; }
+    .dt-total > div:nth-child(3) { font-size: 16px; font-weight: 800; color: #be123c; }
+    .act-dock { background: rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi), 0 -6px 18px rgb(var(--pdd-rgb) / .14); }
+    .act-dock .act-wrap button { border-radius: 999px !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / .3); transition: scale .2s var(--gm-spring); }
+    .act-dock .act-wrap button:active { scale: .95; }
+    .act-dock .act-wrap > div > div { font-size: 12px; }
+    .act-dock .act-wrap .grid { gap: 6px; }
+    .act-dock .act-wrap button { padding: 7px 8px !important; font-size: 12px; line-height: 1.2; }
+    .act-dock .act-wrap > div { padding-top: 0; }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .dt-head, .dt-info, .dt-items, .dt-total, .dt-note, .act-dock, .dt-status .status-tile:not(.active) { background: rgb(255 255 255 / .95); } }
+    @media (prefers-reduced-motion: reduce) { .dt-btn, .act-dock .act-wrap button { transition: none !important; } }
   </style>
 </head>
 <body>
@@ -976,9 +1242,9 @@
     </div>
     <input type="file" id="cust-file" class="hidden" accept=".csv,.txt" onchange="custImportFile(this)" />
     <div class="p-3 flex items-center gap-2.5 shrink-0 bg-white">
-      <div class="flex-1 flex items-center gap-2 bg-white rounded-md shadow px-3 py-2.5 border border-slate-100">
+      <div onclick="custFocusSearch()" class="flex-1 flex items-center gap-2 bg-white rounded-md shadow px-3 py-2.5 border border-slate-100">
         <svg class="w-5 h-5 text-slate-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path stroke-linecap="round" d="M20 20l-4.2-4.2"/></svg>
-        <input type="text" id="cust-q" placeholder="Cari" oninput="custSearch(this.value)" class="w-full outline-none text-[14px] bg-transparent" />
+        <input type="text" id="cust-q" placeholder="Cari" enterkeyhint="search" autocomplete="off" oninput="custSearch(this.value)" class="w-full outline-none text-[14px] bg-transparent" />
       </div>
       <button type="button" onclick="custSearch(document.getElementById('cust-q').value)" class="w-11 h-11 rounded-md bg-[color:var(--p)] text-white flex items-center justify-center shadow">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path stroke-linecap="round" d="M20 20l-4.2-4.2"/></svg>
@@ -997,10 +1263,10 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/>
           </svg>
         </button>
-        <h2 class="text-[18px] font-normal text-slate-800 truncate">Estimasi</h2>
+        <h2 class="text-[20px] font-bold tracking-tight text-slate-900 truncate">Estimasi</h2>
       </div>
       <div class="flex items-center gap-3 text-[color:var(--p)] shrink-0">
-        <button type="button" onclick="openEstimasiDatePicker()" title="Pilih Tanggal Estimasi" class="p-1.5 rounded-lg hover:bg-[color:var(--t1)]">
+        <button type="button" onclick="openEstimasiDatePicker()" title="Pilih Tanggal Estimasi" class="est-hbtn">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
             <line x1="16" y1="2" x2="16" y2="6"/>
@@ -1008,19 +1274,19 @@
             <line x1="3" y1="10" x2="21" y2="10"/>
           </svg>
         </button>
-        <button type="button" onclick="syncEstimasiOrders()" title="Sinkronkan Estimasi Paket Hari" class="p-1.5 rounded-lg hover:bg-[color:var(--t1)]">
+        <button type="button" onclick="syncEstimasiOrders()" title="Sinkronkan Estimasi Paket Hari" class="est-hbtn">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
           </svg>
         </button>
-        <button type="button" onclick="printEstimasiList()" title="Cetak Daftar Estimasi" class="p-1.5 rounded-lg hover:bg-[color:var(--t1)] text-emerald-700">
+        <button type="button" onclick="printEstimasiList()" title="Cetak Daftar Estimasi" class="est-hbtn text-emerald-700">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
           </svg>
         </button>
       </div>
     </div>
-    <div id="estimasi-body" class="flex-1 overflow-y-auto bg-white pb-8"></div>
+    <div id="estimasi-body" class="flex-1 overflow-y-auto pb-10"></div>
   </div>
 
   <!-- LAYAR PENUH GAJI HARIAN & KASBON KARYAWAN -->
@@ -1093,9 +1359,9 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/>
         </svg>
       </button>
-      <h2 class="text-[18px] font-normal text-slate-800">Kas Hari Ini</h2>
+      <h2 class="text-[20px] font-bold tracking-tight text-slate-900">Kas Hari Ini</h2>
     </div>
-    <div id="kas-hari-body" class="flex-1 overflow-y-auto bg-white pb-8"></div>
+    <div id="kas-hari-body" class="flex-1 overflow-y-auto pb-10"></div>
   </div>
 
   <!-- LAYAR PENUH DETAIL ORDER -->
@@ -2325,25 +2591,50 @@
         { key: 'SELESAI', label: 'selesai' }
       ];
 
+      var dateLabel = targetDate;
+      try {
+        var dObj = new Date(targetDate + 'T00:00:00');
+        if (!isNaN(dObj.getTime())) {
+          dateLabel = dObj.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        }
+      } catch (e) {}
+
+      var dateCardHtml =
+        '<div class="est-glass est-date">' +
+          '<div class="est-date-ic"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>' +
+          '<div class="min-w-0 flex-1">' +
+            '<div class="est-cap">Estimasi tgl : ' + esc(targetDate) + '</div>' +
+            '<div class="est-date-txt truncate">' + esc(dateLabel) + '</div>' +
+          '</div>' +
+          '<input type="date" value="' + esc(targetDate) + '" onchange="setEstimasiDate(this.value)" class="est-date-input" />' +
+        '</div>';
+
       var filterSelectHtml =
-        '<div class="px-3.5 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2">' +
-          '<button type="button" onclick="stepEstimasiDate(-1)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">&lsaquo; Prev</button>' +
-          '<select id="estimasi-filter-select" onchange="setEstimasiFilter(this.value)" class="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-2 text-[14px] text-slate-800 font-medium outline-none focus:border-[color:var(--p)]">' +
-            filterOptions.map(function (opt) {
-              return '<option value="' + esc(opt.key) + '"' + (flt === opt.key ? ' selected' : '') + '>' + esc(opt.label) + '</option>';
-            }).join('') +
-          '</select>' +
-          '<button type="button" onclick="stepEstimasiDate(1)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Next &rsaquo;</button>' +
+        '<div class="est-filter">' +
+          '<button type="button" onclick="stepEstimasiDate(-1)" class="est-step" aria-label="Hari sebelumnya">&lsaquo; Prev</button>' +
+          '<div class="est-select-wrap">' +
+            '<select id="estimasi-filter-select" onchange="setEstimasiFilter(this.value)" class="est-select">' +
+              filterOptions.map(function (opt) {
+                return '<option value="' + esc(opt.key) + '"' + (flt === opt.key ? ' selected' : '') + '>' + esc(opt.label) + '</option>';
+              }).join('') +
+            '</select>' +
+            '<svg class="est-select-ic" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>' +
+          '</div>' +
+          '<button type="button" onclick="stepEstimasiDate(1)" class="est-step" aria-label="Hari berikutnya">Next &rsaquo;</button>' +
         '</div>';
 
       var summaryStripHtml =
-        '<div class="px-3.5 py-2 bg-[color:var(--t1)] border-b border-slate-200 flex items-center justify-between text-[11.5px] text-slate-700">' +
-          '<span>Target Selesai: <strong>' + matching.length + ' Order</strong> (' + formatQty(trunc2(totalEstKg)) + ' Kg)</span>' +
-          '<span class="font-bold text-[color:var(--pd)]">' + formatRp(totalEstNominal) + '</span>' +
+        '<div class="est-summary">' +
+          '<div class="est-sum-top">Target Selesai</div>' +
+          '<div class="est-sum-row">' +
+            '<div class="est-sum-box"><div class="est-sum-num">' + matching.length + '</div><div class="est-sum-lbl">Order</div></div>' +
+            '<div class="est-sum-box"><div class="est-sum-num">' + formatQty(trunc2(totalEstKg)) + '</div><div class="est-sum-lbl">Kg</div></div>' +
+            '<div class="est-sum-box est-sum-rp"><div class="est-sum-num">' + formatRp(totalEstNominal) + '</div><div class="est-sum-lbl">Total</div></div>' +
+          '</div>' +
         '</div>';
 
       var cardsHtml = matching.length
-        ? '<div class="divide-y divide-slate-200 bg-white">' +
+        ? '<div class="est-list">' +
             matching.map(function (entry) {
               var o = entry.order;
               var idx = entry.index;
@@ -2359,40 +2650,37 @@
                 : 'bg-[color:var(--t1)] text-[color:var(--pd)]';
               var channelText = o.deliveryChannel || 'datang langsung';
 
-              return '<div onclick="openDetailScreenByIndex(' + idx + ');" class="px-3.5 py-3 hover:bg-slate-50/90 active:bg-[color:var(--t1)] cursor-pointer">' +
-                '<div class="flex items-start justify-between gap-2">' +
+              return '<div onclick="openDetailScreenByIndex(' + idx + ');" class="est-card ' + (isPaid ? 'est-paid' : 'est-unpaid') + '">' +
+                '<div class="flex items-start justify-between gap-3">' +
                   '<div class="min-w-0">' +
-                    '<div class="text-[13.5px] font-bold text-[color:var(--p)] leading-snug">ID: ' + esc(o.id) + '</div>' +
-                    '<div class="text-[14.5px] font-medium text-slate-900 leading-snug mt-0.5 truncate">' + esc(o.customer) + '</div>' +
-                    '<div class="text-[13px] text-slate-800 leading-snug mt-0.5">' + formatQty(itemCount) + ' Item <span class="text-[11px] text-slate-500">(' + esc(o.estimation || '') + ')</span></div>' +
+                    '<span class="est-id">ID: ' + esc(o.id) + '</span>' +
+                    '<div class="est-name truncate">' + esc(o.customer) + '</div>' +
+                    '<div class="est-meta">' + formatQty(itemCount) + ' Item <span>(' + esc(o.estimation || '') + ')</span></div>' +
                   '</div>' +
                   '<div class="text-right shrink-0">' +
-                    '<div class="text-[12.5px] text-slate-700 leading-snug">' + esc(o.createdAt || '') + '</div>' +
-                    '<div class="text-[15px] font-bold text-slate-900 leading-snug mt-0.5">' + formatRp(o.total) + '</div>' +
+                    '<div class="est-price">' + formatRp(o.total) + '</div>' +
+                    '<div class="est-time">' + esc(o.createdAt || '') + '</div>' +
                   '</div>' +
                 '</div>' +
-                '<div class="mt-2 flex items-center gap-2 flex-wrap">' +
-                  '<span class="px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold ' + payBadgeClass + '">' + esc(payBadgeText) + '</span>' +
-                  '<span class="px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold ' + stageBadgeClass + '">' + esc(stageBadgeText) + '</span>' +
-                  '<span class="px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-amber-100 text-amber-900">' + esc(channelText) + '</span>' +
+                '<div class="mt-2.5 flex items-center gap-1.5 flex-wrap">' +
+                  '<span class="est-badge ' + payBadgeClass + '">' + esc(payBadgeText) + '</span>' +
+                  '<span class="est-badge ' + stageBadgeClass + '">' + esc(stageBadgeText) + '</span>' +
+                  '<span class="est-badge bg-amber-100 text-amber-900">' + esc(channelText) + '</span>' +
                 '</div>' +
               '</div>';
             }).join('') +
           '</div>'
-        : '<div class="p-6 text-center space-y-2.5 bg-white">' +
-            '<div class="text-sm font-medium text-slate-700">Belum ada cucian yang diestimasi selesai pada ' + esc(targetDate) + '</div>' +
+        : '<div class="est-glass est-empty">' +
+            '<div class="text-sm font-semibold text-slate-700">Belum ada cucian yang diestimasi selesai pada ' + esc(targetDate) + '</div>' +
             '<div class="text-xs text-slate-500">Tanggal selesai dihitung otomatis dari tanggal order masuk ditambah estimasi paket hari (misal: HEMAT 1 HARI = +1 hari, HEMAT 2 HARI = +2 hari).</div>' +
             '<div class="flex items-center justify-center gap-2 pt-1">' +
-              '<button type="button" onclick="stepEstimasiDate(1)" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">Cek Besok (+1 Hari)</button>' +
-              '<button type="button" onclick="syncEstimasiOrders()" class="px-3.5 py-2 rounded-lg bg-[color:var(--p)] hover:bg-[color:var(--pd)] text-white text-xs font-semibold">Sinkronkan Estimasi</button>' +
+              '<button type="button" onclick="stepEstimasiDate(1)" class="px-4 py-2 rounded-full bg-white/80 text-slate-800 text-xs font-semibold border border-white">Cek Besok (+1 Hari)</button>' +
+              '<button type="button" onclick="syncEstimasiOrders()" class="px-4 py-2 rounded-full bg-[color:var(--p)] text-white text-xs font-semibold">Sinkronkan Estimasi</button>' +
             '</div>' +
           '</div>';
 
       body.innerHTML =
-        '<div class="px-3.5 py-2 bg-[color:var(--t1)] border-b border-slate-200 flex items-center justify-between text-[13px] text-slate-700">' +
-          '<span>estimasi tgl : ' + esc(targetDate) + '</span>' +
-          '<input type="date" value="' + esc(targetDate) + '" onchange="setEstimasiDate(this.value)" class="bg-white border border-slate-300 rounded px-2 py-0.5 text-xs text-slate-800 outline-none" />' +
-        '</div>' +
+        dateCardHtml +
         filterSelectHtml +
         summaryStripHtml +
         cardsHtml;
@@ -2690,100 +2978,66 @@
       var infoSvg = '<svg class="w-3.5 h-3.5 inline-block text-white/95 -mt-0.5 ml-1" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm8.706-1.442c1.146-.573 2.437.463 2.126 1.706l-.709 2.836.042-.02a.75.75 0 01.67 1.34l-.04.022c-1.147.573-2.438-.463-2.127-1.706l.71-2.836-.042.02a.75.75 0 11-.671-1.34l.041-.022zM12 9a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd"/></svg>';
 
       var entriesHtml = d.entries.length
-        ? '<div class="divide-y divide-slate-200 bg-white">' +
+        ? '<div class="kas-list">' +
+            '<div class="kas-sec">Riwayat Kas</div>' +
             d.entries.map(function (it) {
-              var typeColor = it.isExpense ? 'text-rose-700' : 'text-[color:var(--pd)]';
               var amtText = (it.isExpense ? '-' : '') + formatRp(it.amount);
-              return '<div class="px-4 py-3.5">' +
+              return '<div class="kas-entry ' + (it.isExpense ? 'kas-out' : 'kas-in') + '">' +
                 '<div class="flex items-center justify-between gap-2">' +
-                  '<span class="text-[15px] font-medium ' + typeColor + '">' + esc(it.type) + '</span>' +
-                  '<span class="text-[15px] font-normal text-slate-900">' + esc(amtText) + '</span>' +
+                  '<span class="kas-type">' + esc(it.type) + '</span>' +
+                  '<span class="kas-amt">' + esc(amtText) + '</span>' +
                 '</div>' +
-                '<div class="mt-2 text-[14px] leading-[1.35] text-slate-900">' + esc(it.desc) + '</div>' +
-                '<div class="mt-0.5 text-[14px] leading-[1.35] text-slate-900">' + esc(it.timestamp) + '</div>' +
+                '<div class="kas-desc">' + esc(it.desc) + '</div>' +
+                '<div class="kas-ts">' + esc(it.timestamp) + '</div>' +
               '</div>';
             }).join('') +
           '</div>'
         : '';
 
+      function tile(label, value, tip, cls) {
+        var lbl = tip
+          ? '<button type="button" onclick="showKasInfoTip(\'' + tip + '\')" class="kas-lbl inline-flex items-center text-left"><span>' + label + '</span>' + infoSvg + '</button>'
+          : '<div class="kas-lbl">' + label + '</div>';
+        return '<div class="kas-tile ' + (cls || '') + '">' + lbl + '<div class="kas-val">' + value + '</div></div>';
+      }
+
       body.innerHTML =
-        '<div class="p-3.5 bg-white">' +
-          '<button type="button" onclick="exportKasHariIniExcel()" class="w-full bg-[#247a4c] hover:bg-[#1d633d] active:bg-[#174f30] text-white font-semibold text-[15px] py-2.5 px-4 rounded-lg shadow-xs">' +
-            'Export Excel' +
-          '</button>' +
-        '</div>' +
+        '<div class="kas-wrap">' +
+          '<button type="button" onclick="exportKasHariIniExcel()" class="kas-export">Export Excel</button>' +
 
-        '<div class="kas-blue-panel px-3.5 pt-2.5 pb-3 text-white select-none">' +
-          '<div class="text-center leading-tight pb-2">' +
-            '<div class="text-[14px] font-normal">Periode</div>' +
-            '<div class="text-[13.5px] font-normal mt-0.5">' + esc(d.periodText) + '</div>' +
-          '</div>' +
+          '<div class="kas-period"><span>Periode</span><b>' + esc(d.periodText) + '</b></div>' +
 
-          '<div class="space-y-1.5 text-[13.5px] leading-snug">' +
-            '<div class="flex items-start justify-between gap-2">' +
-              '<button type="button" onclick="showKasInfoTip(\'pemasukan\')" class="text-left font-bold inline-flex items-center"><span>Pemasukan</span>' + infoSvg + '</button>' +
-              '<button type="button" onclick="showKasInfoTip(\'omset\')" class="text-right font-bold inline-flex items-center justify-end"><span>Omset</span>' + infoSvg + '</button>' +
+          '<div class="kas-hero select-none">' +
+            '<div class="kas-hero-box">' +
+              '<button type="button" onclick="showKasInfoTip(\'pemasukan\')" class="kas-hero-lbl inline-flex items-center"><span>Pemasukan</span>' + infoSvg + '</button>' +
+              '<div class="kas-hero-val">' + formatRp(d.pemasukan) + '</div>' +
             '</div>' +
-            '<div class="flex items-center justify-between gap-2 -mt-1">' +
-              '<span class="font-normal">' + formatRp(d.pemasukan) + '</span>' +
-              '<span class="font-normal">' + formatRp(d.omset) + '</span>' +
-            '</div>' +
-
-            '<div class="flex items-center justify-between gap-2 pt-0.5">' +
-              '<span class="font-bold">Bayar Piutang</span>' +
-              '<span class="font-bold">Piutang</span>' +
-            '</div>' +
-            '<div class="flex items-center justify-between gap-2 -mt-1">' +
-              '<span class="font-normal">' + formatRp(d.bayarPiutang) + '</span>' +
-              '<span class="font-normal">' + formatRp(d.piutang) + '</span>' +
-            '</div>' +
-
-            '<div class="flex items-center justify-between gap-2 pt-0.5">' +
-              '<span class="font-bold">Sisa Bayar DP</span>' +
-              '<span class="font-bold">Pemasukan Saldo</span>' +
-            '</div>' +
-            '<div class="flex items-center justify-between gap-2 -mt-1">' +
-              '<span class="font-normal">' + formatRp(d.sisaBayarDp) + '</span>' +
-              '<span class="font-normal">' + formatRp(d.pemasukanSaldo) + '</span>' +
-            '</div>' +
-
-            '<div class="flex items-start justify-between gap-2 pt-0.5">' +
-              '<span class="font-bold">Pengeluaran</span>' +
-              '<button type="button" onclick="showKasInfoTip(\'keuntungan\')" class="text-right font-bold inline-flex items-center justify-end"><span>Keuntungan</span>' + infoSvg + '</button>' +
-            '</div>' +
-            '<div class="flex items-center justify-between gap-2 -mt-1">' +
-              '<span class="font-normal">' + formatRp(d.pengeluaran) + '</span>' +
-              '<span class="font-normal">' + formatRp(d.keuntungan) + '</span>' +
+            '<div class="kas-hero-box">' +
+              '<button type="button" onclick="showKasInfoTip(\'omset\')" class="kas-hero-lbl inline-flex items-center"><span>Omset</span>' + infoSvg + '</button>' +
+              '<div class="kas-hero-val">' + formatRp(d.omset) + '</div>' +
             '</div>' +
           '</div>' +
 
-          '<div class="border-t kas-divider mt-2.5 pt-2 space-y-1 text-[13.5px] leading-snug">' +
-            '<div class="flex items-center justify-between gap-2">' +
-              '<span class="font-bold">Bayar Non Tunai</span>' +
-              '<span class="font-bold">Bayar Tunai</span>' +
-            '</div>' +
-            '<div class="flex items-center justify-between gap-2 -mt-0.5">' +
-              '<span class="font-normal">' + formatRp(d.bayarNonTunai) + '</span>' +
-              '<span class="font-normal">' + formatRp(d.bayarTunai) + '</span>' +
-            '</div>' +
+          '<div class="kas-grid">' +
+            tile('Bayar Piutang', formatRp(d.bayarPiutang)) +
+            tile('Piutang', formatRp(d.piutang), '', 'kas-warn') +
+            tile('Sisa Bayar DP', formatRp(d.sisaBayarDp)) +
+            tile('Pemasukan Saldo', formatRp(d.pemasukanSaldo)) +
+            tile('Pengeluaran', formatRp(d.pengeluaran), '', 'kas-out-t') +
+            tile('Keuntungan', formatRp(d.keuntungan), 'keuntungan', 'kas-good') +
           '</div>' +
 
-          '<div class="border-t kas-divider mt-2.5 pt-2 text-[13.5px] leading-snug">' +
-            '<div class="flex items-center justify-between gap-2">' +
-              '<span class="font-bold">KG Hari ini</span>' +
-              '<span class="font-bold">Satuan Hari ini</span>' +
-            '</div>' +
-            '<div class="flex items-center justify-between gap-2 -mt-0.5">' +
-              '<span class="font-normal">' + formatQty(d.kgHariIni) + 'kg</span>' +
-              '<span class="font-normal">' + formatQty(d.satuanHariIni) + 'pcs</span>' +
-            '</div>' +
-            '<div class="mt-0.5">' +
-              '<div class="font-bold">M2 Hari ini</div>' +
-              '<div class="font-normal -mt-0.5">' + formatQty(d.m2HariIni) + ' m</div>' +
-            '</div>' +
+          '<div class="kas-grid">' +
+            tile('Bayar Non Tunai', formatRp(d.bayarNonTunai)) +
+            tile('Bayar Tunai', formatRp(d.bayarTunai)) +
+          '</div>' +
+
+          '<div class="kas-grid kas-grid3">' +
+            tile('KG Hari ini', formatQty(d.kgHariIni) + ' kg') +
+            tile('Satuan Hari ini', formatQty(d.satuanHariIni) + ' pcs') +
+            tile('M2 Hari ini', formatQty(d.m2HariIni) + ' m') +
           '</div>' +
         '</div>' +
-
         entriesHtml;
     }
 
@@ -2795,8 +3049,9 @@
         return (o.branch || active) === active && String(o.createdAt || '').slice(0, 10) === today;
       }).sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
       var html = rows.length
-        ? '<div class="text-xs text-slate-500 mb-2">' + rows.length + ' order masuk hari ini</div>' +
-          '<div class="space-y-2">' + rows.map(function (o, rowIdx) {
+        ? '<div class="oh-wrap">' +
+          '<div class="oh-count"><span class="oh-count-num">' + rows.length + '</span> order masuk hari ini</div>' +
+          '<div class="oh-list">' + rows.map(function (o, rowIdx) {
             var items = (o.items || []).map(function (it) {
               var sub = it.subtotal !== undefined ? Number(it.subtotal) : (Number(it.price) || 0) * (Number(it.qty) || 0);
               return '<div class="flex items-start justify-between gap-2">' +
@@ -2805,17 +3060,20 @@
                 '<div class="shrink-0 font-bold text-slate-900">' + formatRp(sub) + '</div></div>';
             }).join('') || '<div class="text-slate-400">-</div>';
             var est = o.estimatedFinishDate ? formatIronDateLabel(o.estimatedFinishDate) : (o.estimation || '-');
-            return '<div class="card-box p-3 space-y-1.5 border border-slate-100">' +
-              '<div class="text-[15px] font-bold text-[color:var(--pd)] break-words" style="cursor:pointer" onclick="openDetailFromModal(' + state.orders.indexOf(o) + ', openOrderHariIniModal)">' + (rows.length - rowIdx) + '. ' + esc(o.customer || 'Pelanggan') + '</div>' +
-              '<div class="grid grid-cols-2 gap-2 text-[12.5px] text-slate-700">' +
-                '<div><div class="text-[11px] font-bold text-slate-500">Tanggal Masuk</div>' + esc(String(o.createdAt || '').slice(0, 16)) + '</div>' +
-                '<div><div class="text-[11px] font-bold text-slate-500">Estimasi Selesai</div>' + esc(est) + '</div>' +
+            return '<div class="oh-card">' +
+              '<div class="flex items-center gap-2.5" style="cursor:pointer" onclick="openDetailFromModal(' + state.orders.indexOf(o) + ', openOrderHariIniModal)">' +
+                '<span class="oh-no">' + (rows.length - rowIdx) + '</span>' +
+                '<div class="oh-name break-words">' + esc(o.customer || 'Pelanggan') + '</div>' +
               '</div>' +
-              '<div class="text-[12.5px] text-slate-700 space-y-0.5 pt-1 border-t border-slate-100"><div class="text-[11px] font-bold text-slate-500">Produk</div>' + items + '</div>' +
-              '<div class="flex items-center justify-between pt-1 border-t border-slate-100 text-[13.5px] font-bold text-rose-700"><span>Total</span><span>' + formatRp(orderTotal(o)) + '</span></div>' +
+              '<div class="oh-dates">' +
+                '<div class="oh-chip"><div class="oh-lbl">Tanggal Masuk</div>' + esc(String(o.createdAt || '').slice(0, 16)) + '</div>' +
+                '<div class="oh-chip"><div class="oh-lbl">Estimasi Selesai</div>' + esc(est) + '</div>' +
+              '</div>' +
+              '<div class="oh-prod"><div class="oh-lbl">Produk</div>' + items + '</div>' +
+              '<div class="oh-total"><span>Total</span><span>' + formatRp(orderTotal(o)) + '</span></div>' +
             '</div>';
-          }).join('') + '</div>'
-        : '<div class="text-center text-slate-500 py-6 text-sm">Belum ada order yang masuk hari ini.</div>';
+          }).join('') + '</div></div>'
+        : '<div class="oh-wrap"><div class="oh-empty">Belum ada order yang masuk hari ini.</div></div>';
       openModal('Order Hari Ini', html, true);
     }
 
@@ -4441,7 +4699,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v79';
+    var APP_VERSION = 'Q.v91';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
@@ -4552,7 +4810,7 @@
 
     function openNewCustomerModal() {
       openModal('Pelanggan Baru',
-        '<div class="space-y-3 text-xs">' +
+        '<div class="fm-wrap space-y-3 text-xs">' +
           '<div>' +
             '<label class="font-semibold block mb-1">Nama Pelanggan *</label>' +
             '<input type="text" id="new-cust-name" style="text-transform:uppercase" oninput="forceUpperInput(this)" placeholder="Masukkan nama pelanggan" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />' +
@@ -4763,6 +5021,12 @@
       renderCustScreen();
     }
 
+    // Pastikan ketukan pertama langsung memunculkan keyboard (WebView kadang melewatkan fokus pada ketukan pertama)
+    function custFocusSearch() {
+      var el = document.getElementById('cust-q');
+      if (el && document.activeElement !== el) el.focus();
+    }
+
     function custClear() {
       document.getElementById('cust-q').value = '';
       custSearch('');
@@ -4802,8 +5066,9 @@
         return '<div class="cust-row">' +
           '<div class="flex items-start gap-3 min-w-0 flex-1">' +
             '<input type="checkbox" ' + (custUI.sel[c.id] ? 'checked ' : '') + 'onchange="custToggle(\'' + id + '\', this.checked)" class="w-6 h-6 mt-1 shrink-0" />' +
+            '<span class="cust-av">' + esc(String(c.name || '?').trim().charAt(0).toUpperCase() || '?') + '</span>' +
             '<div class="min-w-0 flex-1" onclick="custPick(\'' + id + '\')" style="cursor:pointer">' +
-              '<div class="text-[14px] font-bold text-slate-900 break-words">' + esc(c.name) + '</div>' +
+              '<div class="text-[14.5px] font-bold text-slate-900 break-words">' + esc(c.name) + '</div>' +
               '<div class="text-[12px] text-slate-500">' + esc(c.phone) + '</div>' +
             '</div>' +
           '</div>' +
@@ -4869,7 +5134,7 @@
       var c = state.customers.find(function (x) { return x.id === id; });
       if (!c) return;
       openModal('Edit Pelanggan',
-        '<div class="space-y-3 text-xs">' +
+        '<div class="fm-wrap space-y-3 text-xs">' +
           '<div><label class="font-semibold block mb-1">Nama Pelanggan *</label><input type="text" id="ec-name" style="text-transform:uppercase" oninput="forceUpperInput(this)" value="' + esc(c.name) + '" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>' +
           '<div><label class="font-semibold block mb-1">No HP / WhatsApp</label><input type="tel" id="ec-phone" value="' + esc(c.phone === '-' ? '' : c.phone) + '" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>' +
           '<div><label class="font-semibold block mb-1">Alamat</label><input type="text" id="ec-addr" value="' + esc(c.address === '-' ? '' : c.address) + '" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>' +
@@ -5450,7 +5715,7 @@
       var lunasBtnColor = isCurrentlyPaid ? 'bg-[#b4691e]' : 'bg-[color:var(--pd)]';
 
       var itemsHtml = (o.items || []).map(function (it) {
-        return '<div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-white">' +
+        return '<div class="dt-item flex items-center justify-between">' +
           '<div>' +
             '<div class="text-[14px] font-medium text-slate-900">' + esc(it.name) + '</div>' +
             '<div class="text-[13px] text-slate-700 mt-0.5">(' + formatRp(it.price) + ') x ' + formatQty(it.qty) + '</div>' +
@@ -5469,12 +5734,12 @@
 
       var body = document.getElementById('detail-body');
       body.innerHTML =
-        '<div class="mx-3 mt-3 bg-[#f8f9fa] border border-slate-200 rounded-md py-4 px-3 text-center">' +
+        '<div class="dt-head">' +
           '<div class="text-[22px] font-semibold text-slate-900">' + esc(state.meta.outlet || 'Queen Laundry') + '</div>' +
           '<div class="text-[13px] text-slate-700 mt-0.5">' + esc(o.branch || state.meta.activeBranch) + '</div>' +
         '</div>' +
 
-        '<div class="mt-3 px-4 py-2 bg-[color:var(--bg)] text-[13.5px] space-y-1.5 text-slate-900">' +
+        '<div class="dt-info text-[13.5px] space-y-1.5 text-slate-900">' +
           '<div class="flex justify-between items-center">' +
             '<span class="text-[color:var(--pd)] font-medium">ID: ' + esc(o.id) + '</span>' +
             '<span>' + esc(o.createdAt) + '</span>' +
@@ -5491,26 +5756,34 @@
           (o.waSentAt ? '<div class="flex justify-between items-center text-[11.5px] text-emerald-800 font-medium"><span>Nota WA Terakhir :</span><span>' + esc(o.waSentAt) + '</span></div>' : '') +
         '</div>' +
 
-        '<div class="mt-2">' +
-          '<div class="py-2 text-center text-[14px] text-slate-900 bg-[color:var(--bg)]">Detail Item Pesanan</div>' +
-          '<div class="border-t border-slate-200">' + itemsHtml + '</div>' +
+        '<div class="dt-items">' +
+          '<div class="dt-sec">Detail Item Pesanan</div>' +
+          '<div>' + itemsHtml + '</div>' +
         '</div>' +
 
         '<div class="px-10 pt-4 pb-2 text-center">' +
-          '<button type="button" onclick="openInventoryModal(' + idx + ')" class="w-full bg-[color:var(--p)] hover:bg-[color:var(--pd)] text-white font-semibold text-[13px] py-2.5 rounded shadow-xs">PILIH INVENTORI</button>' +
+          '<button type="button" onclick="openInventoryModal(' + idx + ')" class="dt-btn w-full text-white font-semibold text-[13px] py-2.5">PILIH INVENTORI</button>' +
           '<div class="mt-3 text-[13.5px] text-slate-900">Detail Item Inventori</div>' +
         '</div>' +
         invHtml +
 
         '<div class="px-4 pt-3 pb-4 text-center space-y-2.5">' +
           '<label for="detail-note-inp" class="block text-[14px] text-slate-900">Catatan:</label>' +
-          '<textarea id="detail-note-inp" rows="4" class="w-full bg-white border border-slate-300 rounded-md p-2.5 text-sm text-slate-900 outline-none focus:border-[color:var(--p)]">' + esc(o.notes || '') + '</textarea>' +
-          '<button type="button" onclick="saveOrderNote(' + idx + ')" class="px-5 py-2.5 bg-[color:var(--p)] hover:bg-[color:var(--pd)] text-white font-semibold text-[12.5px] rounded shadow-xs">UPDATE CATATAN</button>' +
+          '<textarea id="detail-note-inp" rows="4" class="dt-note w-full p-2.5 text-sm text-slate-900 outline-none">' + esc(o.notes || '') + '</textarea>' +
+          '<button type="button" onclick="saveOrderNote(' + idx + ')" class="dt-btn px-6 py-2.5 text-white font-semibold text-[12.5px]">UPDATE CATATAN</button>' +
         '</div>' +
 
-        '<div class="px-3 pt-1 pb-3">' +
-          '<div class="text-center text-[15px] text-slate-900 mb-2">Status</div>' +
-          '<div class="grid grid-cols-3 rounded-lg overflow-hidden border border-slate-300">' +
+        '<div class="dt-total space-y-2 text-[14px] text-slate-900">' +
+          '<div class="flex justify-between items-center"><span>Sub-total</span><span>' + formatRp(subtotal) + '</span></div>' +
+          '<button type="button" onclick="openDiscountModal(' + idx + ')" class="w-full flex justify-between items-center text-left hover:bg-white/60 py-0.5 rounded"><span>Diskon</span><span>' + formatRp(discount) + '</span></button>' +
+          '<div class="flex justify-between items-center font-semibold"><span>Total</span><span>' + formatRp(total) + '</span></div>' +
+          '<button type="button" onclick="openPaidModal(' + idx + ')" class="w-full flex justify-between items-center text-left hover:bg-white/60 py-0.5 rounded"><span>Bayar</span><span>' + formatRp(paidAmt) + '</span></button>' +
+        '</div>' +
+
+        '<div id="act-dock" class="act-dock' + (state.actCollapsed ? ' collapsed' : '') + '"><button type="button" onclick="toggleActDock()" class="act-handle"><span class="act-bar"></span><span id="act-handle-txt">' + (state.actCollapsed ? 'Tampilkan &#9650;' : 'Sembunyikan &#9660;') + '</span></button>' +
+        '<div class="dt-status-wrap">' +
+          '<div class="dt-status-title">Status</div>' +
+          '<div class="dt-status grid grid-cols-3">' +
             '<button type="button" onclick="setOrderStatus(' + idx + ',\'Proses\')" class="status-tile ' + (o.status === 'Proses' ? 'active' : '') + ' py-3.5 px-2 flex flex-col items-center justify-center gap-1.5 border-r border-slate-300">' +
               '<svg class="status-3d-svg" viewBox="0 0 36 36" fill="none">' +
                 '<rect x="6" y="6" width="18" height="24" rx="3.5" fill="' + (o.status === 'Proses' ? 'var(--t1)' : '#ffffff') + '" stroke="' + (o.status === 'Proses' ? 'var(--pdd)' : 'var(--p)') + '" stroke-width="2"/>' +
@@ -5537,15 +5810,7 @@
             '</button>' +
           '</div>' +
         '</div>' +
-
-        '<div class="px-4 py-2 space-y-2 text-[14px] text-slate-900 bg-[color:var(--bg)]">' +
-          '<div class="flex justify-between items-center"><span>Sub-total</span><span>' + formatRp(subtotal) + '</span></div>' +
-          '<button type="button" onclick="openDiscountModal(' + idx + ')" class="w-full flex justify-between items-center text-left hover:bg-white/60 py-0.5 rounded"><span>Diskon</span><span>' + formatRp(discount) + '</span></button>' +
-          '<div class="flex justify-between items-center font-semibold"><span>Total</span><span>' + formatRp(total) + '</span></div>' +
-          '<button type="button" onclick="openPaidModal(' + idx + ')" class="w-full flex justify-between items-center text-left hover:bg-white/60 py-0.5 rounded"><span>Bayar</span><span>' + formatRp(paidAmt) + '</span></button>' +
-        '</div>' +
-
-        '<div id="act-dock" class="act-dock' + (state.actCollapsed ? ' collapsed' : '') + '"><button type="button" onclick="toggleActDock()" class="act-handle"><span class="act-bar"></span><span id="act-handle-txt">' + (state.actCollapsed ? 'Tampilkan &#9650;' : 'Sembunyikan &#9660;') + '</span></button><div class="act-wrap">' +
+        '<div class="act-wrap">' +
         '<div class="px-3 pt-1 text-white text-[13px] font-medium">' +
           '<div class="grid grid-cols-2 gap-2">' +
             '<button type="button" onclick="confirmDeleteOrder(' + idx + ')" class="bg-[#b83b3b] hover:bg-[#9c2f2f] py-2.5 px-2 text-center leading-tight rounded-xl">Hapus Transaksi</button>' +
