@@ -371,6 +371,7 @@
       box-shadow: var(--gm-hi), 0 12px 28px rgb(var(--pdd-rgb) / .25) !important;
     }
     #modal-wrap:not(.modal-full) > div { border-radius: 30px 30px 0 0; }
+    #modal-wrap.modal-full > div.bg-white { background: #ffffff !important; }
 
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
       .card-box, .app-shell > header, #prod-list, [id$="-screen"] > .bg-white { background: rgb(255 255 255 / .94) !important; }
@@ -383,7 +384,7 @@
     /* ===== TRANSISI PINDAH TAB: pudar + geser halus (arah mengikuti urutan tab) ===== */
     body { --gm-dx: 18px; }
     body[data-tab-dir="back"] { --gm-dx: -18px; }
-    @keyframes gmFade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes gmFade { from { opacity: .01; } to { opacity: 1; } }
     @keyframes gmSlide { from { opacity: 0; transform: translateX(var(--gm-dx, 18px)); } to { opacity: 1; transform: none; } }
     :is(#tab-home, #tab-transaksi, #tab-search, #tab-orders) > *:not(#floating-lanjut-btn) { animation: gmSlide .36s cubic-bezier(.2, .8, .2, 1) backwards; }
     :is(#tab-home, #tab-transaksi, #tab-search, #tab-orders) > *:nth-child(2):not(#floating-lanjut-btn) { animation-delay: .04s; }
@@ -394,14 +395,14 @@
     }
   
     /* ===== TRANSISI LAYAR PENUH: naik dari bawah ===== */
-    @keyframes gmRise { from { opacity: 0; transform: translateX(-50%) translateY(40px); } to { opacity: 1; transform: translateX(-50%); } }
+    @keyframes gmRise { from { transform: translateX(-50%) translateY(40px); } to { transform: translateX(-50%); } }
     #detail-screen.open, #kas-hari-screen.open, #estimasi-screen.open, #cust-screen.open,
     #gk-screen.open, #arsip-screen.open, #stats-screen.open { animation: gmRise .4s cubic-bezier(.2, .9, .25, 1) backwards; }
 
     /* ===== TRANSISI POP-UP: muncul membal seperti kaca ===== */
-    @keyframes gmSheet { from { opacity: 0; transform: translateY(44px) scale(.98); } to { opacity: 1; transform: none; } }
+    @keyframes gmSheet { from { transform: translateY(44px) scale(.98); } to { transform: none; } }
     @keyframes gmPopScale { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: none; } }
-    #modal-wrap, #confirm-wrap, #login-wrap { animation: gmFade .22s ease backwards; }
+    #modal-wrap:not(.modal-full), #confirm-wrap, #login-wrap { animation: gmFade .16s ease backwards; }
     #modal-wrap > div { animation: gmSheet .45s cubic-bezier(.3, 1.35, .5, 1) backwards; }
     /* Pop-up layar penuh (Kelola Produk dll): tanpa pudar & tanpa membal, supaya Home di belakang tidak tembus/berkedip */
     #modal-wrap.modal-full { animation: none; }
@@ -646,7 +647,7 @@
       border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi), 0 4px 14px rgb(var(--pdd-rgb) / .08);
     }
     .dt-head { margin-top: 12px; padding: 16px 14px; border-radius: 28px; text-align: center; }
-    .dt-head > div:first-child { font-size: 22px; font-weight: 800; color: var(--pdd); letter-spacing: -.01em; }
+    .dt-head > .dt-brand { font-size: 36px; font-weight: 400; letter-spacing: normal; color: transparent; }
     .dt-info { margin-top: 10px; padding: 14px 16px; border-radius: 28px; }
     .dt-info > div:nth-child(1) { padding-bottom: 8px; margin-bottom: 4px; border-bottom: .5px solid rgb(var(--p-rgb) / .18); }
     .dt-info > div:nth-child(1) > span:first-child { font-weight: 700; color: var(--p); background: rgb(var(--p-rgb) / .1); padding: 2px 11px; border-radius: 999px; }
@@ -673,9 +674,9 @@
     .dt-status-title { text-align: center; font-size: 10.5px; font-weight: 700; color: #64748b; margin-bottom: 1px; line-height: 1.2; }
     .act-dock .dt-status { padding: 2px 4px 6px; gap: 6px; }
     /* ubin ringkas: ikon di samping teks */
-    .act-dock .dt-status .status-tile { flex-direction: row !important; padding: 6px 4px !important; gap: 5px !important; border-radius: 16px !important; }
-    .act-dock .dt-status .status-3d-svg { width: 20px; height: 20px; }
-    .act-dock .dt-status .status-tile span { font-size: 11.5px !important; }
+    .act-dock .dt-status .status-tile { flex-direction: row !important; padding: 10px 4px !important; gap: 6px !important; border-radius: 18px !important; }
+    .act-dock .dt-status .status-3d-svg { width: 24px; height: 24px; }
+    .act-dock .dt-status .status-tile span { font-size: 13px !important; }
     .act-dock .dt-status .status-tile { box-shadow: var(--gm-hi), 0 4px 10px rgb(var(--pdd-rgb) / .14); }
     .act-dock .dt-status .status-tile.active { box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 6px 14px rgb(var(--pdd-rgb) / .3); }
     .dt-status .status-tile span { font-size: 12px !important; }
@@ -4699,7 +4700,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v91';
+    var APP_VERSION = 'Q.v96';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
@@ -5735,8 +5736,7 @@
       var body = document.getElementById('detail-body');
       body.innerHTML =
         '<div class="dt-head">' +
-          '<div class="text-[22px] font-semibold text-slate-900">' + esc(state.meta.outlet || 'Queen Laundry') + '</div>' +
-          '<div class="text-[13px] text-slate-700 mt-0.5">' + esc(o.branch || state.meta.activeBranch) + '</div>' +
+          '<div class="dt-brand font-aesthetic text-[36px] leading-tight bg-gradient-to-r from-[color:var(--pdd)] via-[color:var(--p)] to-[color:var(--pm)] bg-clip-text text-transparent select-none">' + esc(state.meta.outlet || 'Queen Laundry') + '</div>' +
         '</div>' +
 
         '<div class="dt-info text-[13.5px] space-y-1.5 text-slate-900">' +
@@ -5761,6 +5761,7 @@
           '<div>' + itemsHtml + '</div>' +
         '</div>' +
 
+
         '<div class="px-10 pt-4 pb-2 text-center">' +
           '<button type="button" onclick="openInventoryModal(' + idx + ')" class="dt-btn w-full text-white font-semibold text-[13px] py-2.5">PILIH INVENTORI</button>' +
           '<div class="mt-3 text-[13.5px] text-slate-900">Detail Item Inventori</div>' +
@@ -5778,6 +5779,17 @@
           '<button type="button" onclick="openDiscountModal(' + idx + ')" class="w-full flex justify-between items-center text-left hover:bg-white/60 py-0.5 rounded"><span>Diskon</span><span>' + formatRp(discount) + '</span></button>' +
           '<div class="flex justify-between items-center font-semibold"><span>Total</span><span>' + formatRp(total) + '</span></div>' +
           '<button type="button" onclick="openPaidModal(' + idx + ')" class="w-full flex justify-between items-center text-left hover:bg-white/60 py-0.5 rounded"><span>Bayar</span><span>' + formatRp(paidAmt) + '</span></button>' +
+        '</div>' +
+
+        '<div class="px-4 pt-3 pb-4 text-white text-[13px] font-medium">' +
+          '<div class="grid grid-cols-2 gap-2">' +
+            '<button type="button" onclick="openPrintPreview(' + idx + ',\'antar\')" class="bg-[#6c427a] hover:bg-[#573463] py-2.5 px-2 text-center leading-tight rounded-xl">Cetak Nota Antar</button>' +
+            '<button type="button" onclick="sendOrderWA(' + idx + ',true)" class="bg-[#34789c] hover:bg-[#29617f] py-2.5 px-2 text-center leading-tight rounded-xl">Kirim Nota Alternatif</button>' +
+            '<button type="button" onclick="openPrintPreview(' + idx + ',\'pdf\')" class="bg-[#825836] hover:bg-[#69462a] py-2.5 px-2 text-center leading-tight rounded-xl">Nota PDF</button>' +
+            '<button type="button" onclick="openPayModal(' + idx + ')" class="bg-[#2b7a5b] hover:bg-[#216148] py-2.5 px-2 text-center leading-tight rounded-xl">Bayar Sisa (Cicilan)</button>' +
+            '<button type="button" onclick="openPrintPreview(' + idx + ',\'nota\')" class="bg-[#3c7ea6] hover:bg-[#2f6687] py-2.5 px-2 text-center leading-tight rounded-xl">Cetak Nota</button>' +
+            '<button type="button" onclick="openPrintPreview(' + idx + ',\'logo\')" class="bg-[#8f3d56] hover:bg-[#732f44] py-2.5 px-2 text-center leading-tight rounded-xl">Cetak Nota(Logo)</button>' +
+          '</div>' +
         '</div>' +
 
         '<div id="act-dock" class="act-dock' + (state.actCollapsed ? ' collapsed' : '') + '"><button type="button" onclick="toggleActDock()" class="act-handle"><span class="act-bar"></span><span id="act-handle-txt">' + (state.actCollapsed ? 'Tampilkan &#9650;' : 'Sembunyikan &#9660;') + '</span></button>' +
@@ -5818,15 +5830,9 @@
             '<button type="button" onclick="toggleOrderPriority(' + idx + ',false)" class="bg-[#6d3939] hover:bg-[#572c2c] py-2.5 px-2 text-center leading-tight rounded-xl">UnSet Prioritas</button>' +
           
             '<button type="button" onclick="toggleOrderLunas(' + idx + ')" class="' + lunasBtnColor + ' py-2.5 px-2 text-center leading-tight rounded-xl">' + esc(lunasBtnLabel) + '</button>' +
-            '<button type="button" onclick="openPrintPreview(' + idx + ',\'antar\')" class="bg-[#6c427a] hover:bg-[#573463] py-2.5 px-2 text-center leading-tight rounded-xl">Cetak Nota Antar</button>' +
-            '<button type="button" onclick="sendOrderWA(' + idx + ',true)" class="bg-[#34789c] hover:bg-[#29617f] py-2.5 px-2 text-center leading-tight rounded-xl">Kirim Nota Alternatif</button>' +
           
-            '<button type="button" onclick="openPrintPreview(' + idx + ',\'pdf\')" class="bg-[#825836] hover:bg-[#69462a] py-2.5 px-2 text-center leading-tight rounded-xl">Nota PDF</button>' +
             '<button type="button" onclick="openPrintPreview(' + idx + ',\'label2\')" class="bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">Cetak Label 2</button>' +
-            '<button type="button" onclick="openPayModal(' + idx + ')" class="bg-[#2b7a5b] hover:bg-[#216148] py-2.5 px-2 text-center leading-tight rounded-xl">Bayar Sisa (Cicilan)</button>' +
           
-            '<button type="button" onclick="openPrintPreview(' + idx + ',\'nota\')" class="bg-[#3c7ea6] hover:bg-[#2f6687] py-2.5 px-2 text-center leading-tight rounded-xl">Cetak Nota</button>' +
-            '<button type="button" onclick="openPrintPreview(' + idx + ',\'logo\')" class="bg-[#8f3d56] hover:bg-[#732f44] py-2.5 px-2 text-center leading-tight rounded-xl">Cetak Nota(Logo)</button>' +
             '<button type="button" onclick="openPrintPreview(' + idx + ',\'label\')" class="bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">Cetak Label</button>' +
           
             '<button type="button" onclick="sendOrderWA(' + idx + ',false)" class="bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">Kirim Nota WA</button>' +
