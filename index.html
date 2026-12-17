@@ -1299,6 +1299,7 @@
         </button>
         <h2 class="text-[18px] font-normal text-slate-800 truncate">Gaji Harian &amp; Kasbon</h2>
       </div>
+      <button type="button" onclick="gkLogout()" class="ml-auto text-[10px] px-2.5 py-1 rounded-full border border-slate-300 text-slate-700 shrink-0">Keluar</button>
       <div id="gk-status" class="text-[10px] px-2.5 py-1 rounded-full border bg-amber-50 border-amber-200 text-amber-700 shrink-0">Memuat</div>
     </div>
     <div id="gk-body" class="flex-1 overflow-y-auto bg-slate-50 pb-8">
@@ -3982,6 +3983,12 @@
     function openGkScreen() {
       if (ownerOnly()) return;
       closeModal();
+      gkConnect(function (ok) {
+        if (!ok) { showToast('Login diperlukan untuk membuka Gaji: ' + (GK.err || '')); return; }
+        gkShow();
+      });
+    }
+    function gkShow() {
       document.getElementById('gk-screen').classList.add('open');
       if (!GK.fo) {
         GK.fo = true;
@@ -4013,8 +4020,10 @@
           var auth = firebase.auth(app);
           var off = auth.onAuthStateChanged(function (u) {
             off();
-            if (u && u.uid === GK_OWNER_UID) { GK.db = firebase.database(app); gkDone(true); }
-            else gkLogin(app, auth);
+            if (!u) { gkLogin(app, auth); return; }
+            gkCheck(app, u, function (ok) {
+              if (ok) gkEnter(app, u); else gkLogin(app, auth, gkPending(u));
+            });
           });
         } catch (e) { GK.err = e.message; gkDone(false); }
       };
@@ -4026,28 +4035,74 @@
       document.head.appendChild(sc);
     }
 
-    function gkLogin(app, auth) {
+    // Akun selain pemilik harus disetujui lewat Firebase Console: approved/<UID> = true
+    function gkCheck(app, u, cb) {
+      if (u.uid === GK_OWNER_UID) { cb(true); return; }
+      var key = 'gk_ok_' + u.uid, done = false, cached = false;
+      try { cached = localStorage.getItem(key) === '1'; } catch (e) {}
+      var finish = function (ok) { if (done) return; done = true; cb(ok); };
+      if (cached) finish(true);
+      firebase.database(app).ref('approved/' + u.uid).once('value').then(function (snap) {
+        var ok = snap.val() === true;
+        try { if (ok) localStorage.setItem(key, '1'); else localStorage.removeItem(key); } catch (e) {}
+        finish(ok);
+      }).catch(function () { finish(false); });
+      setTimeout(function () { finish(false); }, 10000);
+    }
+    function gkPending(u) { return 'Menunggu persetujuan pemilik. Kirim UID ini: ' + u.uid; }
+    function gkEnter(app, u) {
+      // Pemilik tetap memakai lokasi data lama; akun lain punya folder sendiri
+      GK.uid = u.uid;
+      GK.root = u.uid === GK_OWNER_UID ? '' : 'gk_users/' + u.uid + '/';
+      GK.db = firebase.database(app);
+      gkDone(true);
+    }
+    function gkEmpKey() { return GK.root ? 'ql_employees_' + GK.uid : 'ql_employees'; }
+    function gkLogout() {
+      var app = firebase.apps.filter(function (a) { return a.name === 'gajiKaryawan'; })[0];
+      if (!app) return;
+      firebase.auth(app).signOut().then(function () { location.reload(); });
+    }
+
+    function gkLogin(app, auth, info) {
       var box = document.createElement('div');
       box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px';
       var field = 'display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:12px;color:#0f172a;background:#fff';
       box.innerHTML = '<div style="background:#fff;color:#0f172a;border-radius:16px;padding:16px;width:100%;max-width:320px">' +
-        '<b>Login Pemilik (Gaji)</b>' +
+        '<b>Login Gaji</b>' +
         '<input data-e type="email" autocomplete="username" placeholder="Email" style="' + field + '">' +
-        '<input data-p type="password" autocomplete="current-password" placeholder="Password" style="' + field + '">' +
-        '<div data-m style="font-size:12px;color:#dc2626;margin-top:6px"></div>' +
+        '<input data-p type="password" autocomplete="current-password" placeholder="Password (min. 8 karakter)" style="' + field + '">' +
+        '<div data-m style="font-size:12px;color:#dc2626;margin-top:6px;word-break:break-all;user-select:text;-webkit-user-select:text"></div>' +
         '<button type="button" data-ok style="' + field + ';background:#0f172a;color:#fff;font-weight:700">Masuk</button>' +
+        '<button type="button" data-reg style="' + field + '">Daftar</button>' +
         '<button type="button" data-no style="' + field + '">Batal</button></div>';
       document.body.appendChild(box);
       var q = function (s) { return box.querySelector(s); };
-      q('[data-no]').onclick = function () { box.remove(); GK.err = 'Belum login'; gkDone(false); };
-      q('[data-ok]').onclick = function () {
-        q('[data-m]').textContent = 'Memeriksa...';
-        auth.signInWithEmailAndPassword(q('[data-e]').value.trim(), q('[data-p]').value).then(function (cr) {
-          if (cr.user.uid !== GK_OWNER_UID) { auth.signOut(); q('[data-m]').textContent = 'Akun ini bukan pemilik'; return; }
-          box.remove(); GK.db = firebase.database(app); gkDone(true);
-        }).catch(function (e) {
-          q('[data-m]').textContent = e.code === 'auth/network-request-failed' ? 'Tidak ada koneksi internet' : 'Email atau password salah';
+      var msg = function (t) { q('[data-m]').textContent = t; };
+      if (info) msg(info);
+      var closed = false;
+      var enter = function (cr) {
+        msg('Memeriksa...');
+        gkCheck(app, cr.user, function (ok) {
+          if (closed) return;
+          if (!ok) { msg(gkPending(cr.user)); return; }
+          closed = true; box.remove(); gkEnter(app, cr.user);
         });
+      };
+      var fail = function (e) {
+        var m = { 'auth/network-request-failed': 'Tidak ada koneksi internet', 'auth/email-already-in-use': 'Email sudah terdaftar, tekan Masuk', 'auth/invalid-email': 'Format email salah', 'auth/operation-not-allowed': 'Aktifkan Email/Password di Firebase', 'auth/too-many-requests': 'Terlalu banyak percobaan, coba nanti' };
+        msg(m[e.code] || 'Email atau password salah');
+      };
+      q('[data-no]').onclick = function () { closed = true; box.remove(); GK.err = 'Belum login'; gkDone(false); };
+      q('[data-ok]').onclick = function () {
+        msg('Memeriksa...');
+        auth.signInWithEmailAndPassword(q('[data-e]').value.trim(), q('[data-p]').value).then(enter).catch(fail);
+      };
+      q('[data-reg]').onclick = function () {
+        var pw = q('[data-p]').value;
+        if (pw.length < 8) { msg('Password minimal 8 karakter'); return; }
+        msg('Mendaftarkan...');
+        auth.createUserWithEmailAndPassword(q('[data-e]').value.trim(), pw).then(enter).catch(fail);
       };
     }
 
@@ -4055,16 +4110,16 @@
       if (GK.started) return;
       GK.started = true;
       try {
-        var local = JSON.parse(localStorage.getItem('ql_employees') || 'null');
+        var local = JSON.parse(localStorage.getItem(gkEmpKey()) || 'null');
         if (local && Object.keys(local).length) { GK.emps = local; GK.ids = Object.keys(local); GK.id = GK.ids[0]; GK.idx = 0; }
       } catch (e) {}
       gkStatus('Menghubungkan...', false);
       gkConnect(function (ok) {
         if (!ok) { GK.started = false; gkStatus('Offline', false); showToast('Belum terhubung ke server: ' + (GK.err || 'tidak diketahui')); return; }
-        GK.db.ref('queen-laundry-karyawan/list').on('value', function (snap) {
+        GK.db.ref(GK.root + 'queen-laundry-karyawan/list').on('value', function (snap) {
           var val = snap.val() || {};
           GK.emps = val;
-          try { localStorage.setItem('ql_employees', JSON.stringify(val)); } catch (e) {}
+          try { localStorage.setItem(gkEmpKey(), JSON.stringify(val)); } catch (e) {}
           GK.ids = Object.keys(val);
           if (!GK.id || GK.ids.indexOf(GK.id) === -1) { GK.id = GK.ids[0] || null; }
           GK.idx = Math.max(0, GK.ids.indexOf(GK.id));
@@ -4090,9 +4145,9 @@
     function gkStepEmp(d) { if (!GK.ids.length) return; gkPick((GK.idx + d + GK.ids.length) % GK.ids.length); }
 
     function gkSaveEmps(cb) {
-      try { localStorage.setItem('ql_employees', JSON.stringify(GK.emps)); } catch (e) {}
+      try { localStorage.setItem(gkEmpKey(), JSON.stringify(GK.emps)); } catch (e) {}
       if (!GK.db) { showToast('Offline: tersimpan lokal saja'); if (cb) cb(); return; }
-      GK.db.ref('queen-laundry-karyawan/list').set(GK.emps).then(function () { if (cb) cb(); }).catch(function (e) { showToast('Tersimpan lokal: ' + e.message); if (cb) cb(); });
+      GK.db.ref(GK.root + 'queen-laundry-karyawan/list').set(GK.emps).then(function () { if (cb) cb(); }).catch(function (e) { showToast('Tersimpan lokal: ' + e.message); if (cb) cb(); });
     }
     function gkNameModal(title, val, mode, hp) {
       GK.mode = mode;
@@ -4130,7 +4185,7 @@
       });
     }
 
-    function gkPath() { return 'queen-laundry-sync-v2/' + gkMonthKey() + '/' + GK.id; }
+    function gkPath() { return (GK.root || '') + 'queen-laundry-sync-v2/' + gkMonthKey() + '/' + GK.id; }
     function gkCacheGet(path) { try { return JSON.parse(localStorage.getItem('gk_cache_' + path) || 'null') || {}; } catch (e) { return {}; } }
     function gkCacheSet(path, data) { try { localStorage.setItem('gk_cache_' + path, JSON.stringify(data)); } catch (e) {} }
     function gkListen() {
@@ -4735,7 +4790,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v98';
+    var APP_VERSION = 'Q.v100';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
