@@ -692,6 +692,24 @@
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .dt-head, .dt-info, .dt-items, .dt-total, .dt-note, .act-dock, .dt-status .status-tile:not(.active) { background: rgb(255 255 255 / .95); } }
     @media (prefers-reduced-motion: reduce) { .dt-btn, .act-dock .act-wrap button { transition: none !important; } }
   </style>
+  <style id="perf-mode">
+    html.perf *, html.perf *::before, html.perf *::after {
+      -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+      animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+    }
+    html.perf .oh-card, html.perf .kas-tile, html.perf .kas-entry, html.perf .cust-row { box-shadow: 0 1px 2px rgb(15 23 42 / .12) !important; }
+    html.perf .oh-card, html.perf .kas-entry, html.perf .cust-row { content-visibility: auto; contain-intrinsic-size: auto 80px; }
+    html.perf .card-box, html.perf .app-shell > header, html.perf #prod-list, html.perf [id$="-screen"] > .bg-white { background: rgb(255 255 255 / .94) !important; }
+    html.perf .bottom-nav { background: rgb(var(--pd-rgb)); }
+    html.perf .est-glass, html.perf .est-card, html.perf .est-step, html.perf .est-select { background: rgb(255 255 255 / .95); }
+    html.perf .oh-card, html.perf .oh-empty { background: rgb(255 255 255 / .95); }
+    html.perf .kas-tile, html.perf .kas-entry, html.perf .kas-period { background: rgb(255 255 255 / .95); }
+    html.perf .cust-row, html.perf #cust-screen > .p-3 > div { background: rgb(255 255 255 / .95) !important; }
+    html.perf .fm-wrap input { background: rgb(255 255 255 / .95); }
+    html.perf .dt-head, html.perf .dt-info, html.perf .dt-items, html.perf .dt-total, html.perf .dt-note, html.perf .act-dock, html.perf .dt-status .status-tile:not(.active) { background: rgb(255 255 255 / .95); }
+  </style>
+  <script>try { if (localStorage.getItem('perfMode') === '1') document.documentElement.classList.add('perf'); } catch (e) {}</script>
 </head>
 <body>
   <!-- Pemanasan Tailwind: semua kelas dibuat sejak awal agar pop-up pertama tidak tampil polos lalu berubah (kedip) -->
@@ -4517,6 +4535,10 @@
               '<div id="theme-grid" class="grid grid-cols-3 gap-2">' + themeGridHtml() + '</div>' +
               '<div class="text-[11px] text-slate-500">Warna langsung berubah saat dipilih dan tersimpan otomatis.</div>' +
             '</div>' +
+'<label class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">' +
+              '<span><span class="font-semibold block">Mode Performa</span><span class="text-[11px] text-slate-500">Matikan blur dan animasi agar lebih lancar.</span></span>' +
+              '<input type="checkbox" class="w-5 h-5" ' + (document.documentElement.classList.contains('perf') ? 'checked ' : '') + 'onchange="setPerfMode(this.checked)">' +
+            '</label>' +
 '<div id="cs-card" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">' + csCardHtml() + '</div>' +
                         '<button type="button" onclick="saveSettings()" class="w-full py-2.5 rounded-xl bg-[color:var(--p)] text-white font-bold">Simpan Pengaturan</button>' +
           '</div>'
@@ -4790,7 +4812,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v103';
+    var APP_VERSION = 'Q.v104';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
@@ -7351,6 +7373,10 @@
       });
     }
 
+    function setPerfMode(on) {
+      document.documentElement.classList.toggle('perf', on);
+      try { localStorage.setItem('perfMode', on ? '1' : '0'); } catch (e) {}
+    }
     // ----- Tema warna -----
     var THEMES = {
       laut:     { name: 'Biru Laut',   p: '#3b6ea5', pd: '#2f5b8a', pdd: '#23466b', pm: '#4e7fb3', pa: '#89b4de', t1: '#eef3f8', t2: '#dce6f1', bg: '#f1f4f8', bg2: '#dce3eb' },
