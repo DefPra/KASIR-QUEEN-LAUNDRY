@@ -1647,7 +1647,7 @@
         applyRole();
         var last = '';
         try { last = localStorage.getItem('ql_clean_v6_uid') || ''; localStorage.setItem('ql_clean_v6_uid', uid); } catch (e) {}
-        if (last && last !== uid) { state.customers = []; state.orders = []; state.expenses = []; }
+        if (last && last !== uid) { state.customers = []; state.orders = []; state.expenses = []; state.products = []; saveJSON(KEYS.CUSTOMERS, state.customers); saveJSON(KEYS.ORDERS, state.orders); saveJSON(KEYS.EXPENSES, state.expenses); saveJSON(KEYS.PRODUCTS, state.products); }
         cloudListen();
         cloudAuxListen();
       };
@@ -4790,7 +4790,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v100';
+    var APP_VERSION = 'Q.v103';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
