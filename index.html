@@ -3998,22 +3998,57 @@
     }
     function closeGkScreen() { document.getElementById('gk-screen').classList.remove('open'); }
 
+    var GK_OWNER_UID = 'xKeB6GxAu7Z9XPhixGeAb0zq17g1';
+    var gkWaiting = [];
+    function gkDone(ok) { var q = gkWaiting; gkWaiting = []; q.forEach(function (f) { f(ok); }); }
+
     function gkConnect(cb) {
       if (GK.db) { cb(true); return; }
-      if (typeof firebase === 'undefined') { GK.err = 'Firebase tidak termuat (cek internet)'; cb(false); return; }
+      if (typeof firebase === 'undefined' || !firebase.auth) { GK.err = 'Firebase tidak termuat (cek internet)'; cb(false); return; }
+      gkWaiting.push(cb);
+      if (gkWaiting.length > 1) return;
       var go = function () {
         try {
           var app = firebase.apps.filter(function (a) { return a.name === 'gajiKaryawan'; })[0] || firebase.initializeApp(GK_CFG, 'gajiKaryawan');
-          GK.db = firebase.database(app);
-          cb(true);
-        } catch (e) { GK.err = e.message; cb(false); }
+          var auth = firebase.auth(app);
+          var off = auth.onAuthStateChanged(function (u) {
+            off();
+            if (u && u.uid === GK_OWNER_UID) { GK.db = firebase.database(app); gkDone(true); }
+            else gkLogin(app, auth);
+          });
+        } catch (e) { GK.err = e.message; gkDone(false); }
       };
       if (firebase.database) { go(); return; }
       var sc = document.createElement('script');
       sc.src = 'https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js';
-      sc.onload = function () { if (firebase.database) go(); else { GK.err = 'Modul database tidak tersedia'; cb(false); } };
-      sc.onerror = function () { GK.err = 'Gagal mengunduh modul database (cek internet)'; cb(false); };
+      sc.onload = function () { if (firebase.database) go(); else { GK.err = 'Modul database tidak tersedia'; gkDone(false); } };
+      sc.onerror = function () { GK.err = 'Gagal mengunduh modul database (cek internet)'; gkDone(false); };
       document.head.appendChild(sc);
+    }
+
+    function gkLogin(app, auth) {
+      var box = document.createElement('div');
+      box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px';
+      var field = 'display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:12px;color:#0f172a;background:#fff';
+      box.innerHTML = '<div style="background:#fff;color:#0f172a;border-radius:16px;padding:16px;width:100%;max-width:320px">' +
+        '<b>Login Pemilik (Gaji)</b>' +
+        '<input data-e type="email" autocomplete="username" placeholder="Email" style="' + field + '">' +
+        '<input data-p type="password" autocomplete="current-password" placeholder="Password" style="' + field + '">' +
+        '<div data-m style="font-size:12px;color:#dc2626;margin-top:6px"></div>' +
+        '<button type="button" data-ok style="' + field + ';background:#0f172a;color:#fff;font-weight:700">Masuk</button>' +
+        '<button type="button" data-no style="' + field + '">Batal</button></div>';
+      document.body.appendChild(box);
+      var q = function (s) { return box.querySelector(s); };
+      q('[data-no]').onclick = function () { box.remove(); GK.err = 'Belum login'; gkDone(false); };
+      q('[data-ok]').onclick = function () {
+        q('[data-m]').textContent = 'Memeriksa...';
+        auth.signInWithEmailAndPassword(q('[data-e]').value.trim(), q('[data-p]').value).then(function (cr) {
+          if (cr.user.uid !== GK_OWNER_UID) { auth.signOut(); q('[data-m]').textContent = 'Akun ini bukan pemilik'; return; }
+          box.remove(); GK.db = firebase.database(app); gkDone(true);
+        }).catch(function (e) {
+          q('[data-m]').textContent = e.code === 'auth/network-request-failed' ? 'Tidak ada koneksi internet' : 'Email atau password salah';
+        });
+      };
     }
 
     function gkInit() {
