@@ -290,6 +290,10 @@
     .pm-btn-main:active { background: var(--pd); }
     .pm-btn-ghost { background: #f1f5f9; color: #475569; }
     .pm-list { display: grid; gap: 10px; }
+    /* Geser urutan produk di tab Transaksi (tahan ikon garis tiga) */
+    .prod-drag { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .pdrag-on { background: #fff !important; box-shadow: 0 8px 22px rgba(15,23,42,.24); position: relative; z-index: 15; border-radius: 12px; transition: box-shadow .18s ease; }
+    .pdrag-on .prod-drag { color: var(--p); }
     .pm-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 12px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
     .pm-item.pm-editing { border-color: var(--p); box-shadow: 0 0 0 3px rgb(var(--p-rgb)/0.12); }
     .pm-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
@@ -306,6 +310,13 @@
     .pm-edit.open { display: grid; }
     .pm-count { font-size: 11.5px; color: #64748b; font-weight: 700; padding: 0 2px; }
     .pm-empty { text-align: center; color: #94a3b8; font-size: 12.5px; padding: 24px 0; }
+
+    .pm-sec-h { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: var(--pd); letter-spacing: .04em; padding: 2px 2px 0; }
+    .pm-sec-h span { font-weight: 700; color: #94a3b8; }
+    .pm-move { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+    .pm-mv { width: 34px; height: 26px; border-radius: 9px; border: 1px solid rgb(var(--p-rgb)/0.3); background: rgb(var(--p-rgb)/0.1); color: var(--pd); font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer; }
+    .pm-mv:active { transform: scale(.94); }
+    .pm-mv:disabled { opacity: .3; cursor: default; }
   </style>
   <style id="gm-theme">
     /* ===== TEMA GABUNGAN: Material 3 Expressive (bentuk, warna, gerak) + Apple Liquid Glass (kaca) ===== */
@@ -4456,7 +4467,7 @@
     function openMenuModal(menu) {
       if (isStaff() && ['produk', 'pengeluaran', 'pengaturan', 'mutasi', 'pembukuan'].indexOf(menu) > -1) { ownerOnly(); return; }
       if (menu === 'produk') {
-        var prodRows = sortProductsAZ(state.products).map(function (p) {
+        var pmRow = function (p, first, last) {
           var id = esc(p.id);
           return '<div class="pm-item" id="pm-row-' + id + '" data-name="' + esc(String(p.name).toLowerCase()) + '">' +
             '<div class="pm-main">' +
@@ -4483,6 +4494,15 @@
               '</div>' +
             '</div>' +
           '</div>';
+        };
+        var pmSorted = sortProductsAZ(state.products);
+        var pmCats = ['KILOAN', 'SATUAN', 'M2'];
+        pmSorted.forEach(function (p) { if (pmCats.indexOf(p.cat) < 0) pmCats.push(p.cat); });
+        var prodRows = pmCats.map(function (c) {
+          var its = pmSorted.filter(function (p) { return p.cat === c; });
+          if (!its.length) return '';
+          return '<div class="pm-sec"><div class="pm-sec-h">' + esc(c) + ' <span>' + its.length + '</span></div>' +
+            '<div class="pm-list" style="margin-top:8px">' + its.map(function (p, k) { return pmRow(p, k === 0, k === its.length - 1); }).join('') + '</div></div>';
         }).join('');
 
         openModal('Kelola Produk (' + state.products.length + ')',
@@ -4505,7 +4525,7 @@
             '</details>' +
             '<input type="text" id="pm-search" oninput="filterProductManage()" placeholder="Cari produk..." class="pm-in" />' +
             '<div class="pm-count" id="pm-count">' + state.products.length + ' produk</div>' +
-            '<div class="pm-list" id="pm-list">' + (prodRows || '<div class="pm-empty">Belum ada produk</div>') + '</div>' +
+            '<div class="pm-list" id="pm-list" style="gap:16px">' + (prodRows || '<div class="pm-empty">Belum ada produk</div>') + '</div>' +
             '<div class="pm-empty" id="pm-none" style="display:none">Produk tidak ditemukan</div>' +
           '</div>'
         );
@@ -4668,6 +4688,7 @@
       if (!name || price <= 0) { showToast('Isi nama dan harga produk'); return; }
       p.name = name;
       p.price = price;
+      var catChanged = (cat !== p.cat);
       if (cat !== p.cat) {
         p.cat = cat;
         p.unit = cat === 'SATUAN' ? 'Pcs' : (cat === 'M2' ? 'M2' : 'Kg');
@@ -4680,6 +4701,7 @@
       set('pm-cat-' + prodId, function (el) { el.textContent = p.cat; });
       set('pm-unit-' + prodId, function (el) { el.textContent = 'per ' + p.unit; });
       set('pm-row-' + prodId, function (el) { el.setAttribute('data-name', String(p.name).toLowerCase()); });
+      if (catChanged) { openMenuModal('produk'); showToast('Produk diperbarui'); return; }
       toggleProductEdit(prodId);
       showToast('Produk diperbarui');
     }
@@ -4693,6 +4715,12 @@
         var ok = !q || (rows[i].getAttribute('data-name') || '').indexOf(q) > -1;
         rows[i].style.display = ok ? '' : 'none';
         if (ok) shown++;
+      }
+      var secs = document.querySelectorAll('#pm-list .pm-sec');
+      for (var m = 0; m < secs.length; m++) {
+        var any = false, its = secs[m].querySelectorAll('.pm-item');
+        for (var z = 0; z < its.length; z++) { if (its[z].style.display !== 'none') { any = true; break; } }
+        secs[m].style.display = any ? '' : 'none';
       }
       var c = document.getElementById('pm-count'); if (c) c.textContent = shown + ' produk';
       var n = document.getElementById('pm-none'); if (n) n.style.display = (shown === 0 && rows.length) ? '' : 'none';
@@ -4708,7 +4736,15 @@
       }
       var unit = cat === 'SATUAN' ? 'Pcs' : (cat === 'M2' ? 'M2' : 'Kg');
       var ironEl = document.getElementById('new-prod-iron');
-      state.products.unshift({ id: 'P' + Date.now(), name: name, price: price, unit: unit, cat: cat, fav: true, iron: !!(ironEl && ironEl.checked) });
+      var np = { id: 'P' + Date.now(), name: name, price: price, unit: unit, cat: cat, fav: true, iron: !!(ironEl && ironEl.checked) };
+      state.products.unshift(np);
+      if (state.products.some(function (x) { return x !== np && typeof x.ord === 'number'; })) {
+        var restList = sortProductsAZ(state.products.filter(function (x) { return x !== np; }));
+        var pos = restList.length;
+        for (var q = 0; q < restList.length; q++) { if (restList[q].cat === cat && prodNameCmp(restList[q], np) > 0) { pos = q; break; } }
+        restList.splice(pos, 0, np);
+        restList.forEach(function (x, k) { x.ord = k + 1; });
+      }
       persistAll();
       renderProducts();
       openMenuModal('produk');
@@ -4916,11 +4952,50 @@
       renderProducts();
     }
 
-    // Urutan abjad (A-Z) untuk daftar produk, tanpa mengubah urutan data asli. Angka diurutkan wajar (Exp 3 < Exp 10).
+    // Urutan produk: yang sudah diatur manual (ord, lewat tombol ▲▼ di Kelola Produk) lebih dulu, sisanya A-Z.
+    // Angka diurutkan wajar (Exp 3 < Exp 10). Data asli tidak diubah urutannya.
+    function prodNameCmp(a, b) {
+      return String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base', numeric: true });
+    }
     function sortProductsAZ(list) {
       return list.slice().sort(function (a, b) {
-        return String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base', numeric: true });
+        var ao = typeof a.ord === 'number' ? a.ord : Infinity, bo = typeof b.ord === 'number' ? b.ord : Infinity;
+        if (ao !== bo) return ao < bo ? -1 : 1;
+        return prodNameCmp(a, b);
       });
+    }
+
+    // Pindahkan produk satu posisi (dir -1 = naik, +1 = turun) di dalam kategorinya
+    function moveProduct(prodId, dir) {
+      if (ownerOnly()) return;
+      var sorted = sortProductsAZ(state.products);
+      var i = sorted.findIndex(function (x) { return x.id === prodId; });
+      if (i < 0) return;
+      var j = i + dir;
+      while (j >= 0 && j < sorted.length && sorted[j].cat !== sorted[i].cat) j += dir;
+      if (j < 0 || j >= sorted.length) return;
+      var nb = sorted[j];
+      var t = sorted[i]; sorted[i] = sorted[j]; sorted[j] = t;
+      sorted.forEach(function (p, k) { p.ord = k + 1; });
+      persistAll();
+      renderProducts();
+      var a = document.getElementById('pm-row-' + prodId), b = document.getElementById('pm-row-' + nb.id);
+      if (a && b && a.parentNode === b.parentNode) {
+        if (dir < 0) a.parentNode.insertBefore(a, b); else a.parentNode.insertBefore(b, a);
+        pmRefreshArrows(a.parentNode);
+        if (a.scrollIntoView) { try { a.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
+      } else {
+        openMenuModal('produk');
+      }
+    }
+    function pmRefreshArrows(listEl) {
+      if (!listEl) return;
+      var rows = listEl.querySelectorAll('.pm-item');
+      for (var k = 0; k < rows.length; k++) {
+        var up = rows[k].querySelector('.pm-up'), dn = rows[k].querySelector('.pm-down');
+        if (up) up.disabled = (k === 0);
+        if (dn) dn.disabled = (k === rows.length - 1);
+      }
     }
 
     function renderProducts() {
@@ -4950,8 +5025,11 @@
       } else {
         listEl.innerHTML = shown.map(function (p) {
           var realIndex = state.products.findIndex(function (x) { return x.id === p.id; });
-          return '<button type="button" onclick="prodTap(' + realIndex + ')" ontouchstart="prodPressStart(' + realIndex + ')" ontouchend="prodPressEnd()" ontouchmove="prodPressEnd()" ontouchcancel="prodPressEnd()" onmousedown="prodPressStart(' + realIndex + ')" onmouseup="prodPressEnd()" onmouseleave="prodPressEnd()" oncontextmenu="return false" class="select-none [-webkit-touch-callout:none] w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[rgb(var(--t1-rgb)/0.6)] active:bg-[rgb(var(--t2-rgb)/0.6)]">' +
-            '<span class="text-[14px] font-medium text-slate-900 pr-2">' + (p.pinned ? '&#128204; ' : '') + esc(p.name) + '</span>' +
+          return '<button type="button" data-pid="' + esc(String(p.id)) + '" data-pin="' + (p.pinned ? '1' : '0') + '" onclick="prodTap(' + realIndex + ')" ontouchstart="prodPressStart(' + realIndex + ', event)" ontouchend="prodPressEnd()" ontouchmove="prodPressEnd()" ontouchcancel="prodPressEnd()" onmousedown="prodPressStart(' + realIndex + ', event)" onmouseup="prodPressEnd()" onmouseleave="prodPressEnd()" oncontextmenu="return false" class="select-none [-webkit-touch-callout:none] w-full pl-2 pr-4 py-3.5 flex items-center justify-between text-left hover:bg-[rgb(var(--t1-rgb)/0.6)] active:bg-[rgb(var(--t2-rgb)/0.6)]">' +
+            '<span class="flex items-center min-w-0 pr-2">' +
+              '<span class="prod-drag shrink-0 w-9 h-8 flex items-center justify-center text-slate-400" onclick="event.stopPropagation()" title="Tahan lalu geser untuk mengubah urutan"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></span>' +
+              '<span class="text-[14px] font-medium text-slate-900">' + (p.pinned ? '&#128204; ' : '') + esc(p.name) + '</span>' +
+            '</span>' +
             '<span class="text-[14px] font-medium text-slate-900 whitespace-nowrap">' + formatRp(p.price) + '</span>' +
           '</button>';
         }).join('');
@@ -4994,10 +5072,11 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v115';
+    var APP_VERSION = 'Q.v119';
     var PRESS = { t: null, fired: false };
 
-    function prodPressStart(i) {
+    function prodPressStart(i, ev) {
+      if (ev && ev.target && ev.target.closest && ev.target.closest('.prod-drag')) return;
       clearTimeout(PRESS.t);
       PRESS.fired = false;
       PRESS.t = setTimeout(function () { PRESS.fired = true; openPinModal(i); }, 550);
@@ -5005,7 +5084,211 @@
 
     function prodPressEnd() { clearTimeout(PRESS.t); }
 
+    // =========================================================================
+    // GESER URUTAN PRODUK DI TAB TRANSAKSI
+    // Tahan ikon garis tiga (≡) di kiri nama produk, lalu geser naik/turun.
+    // Urutan disimpan ke field "ord" (sama dengan tombol ▲▼ di Kelola Produk).
+    // Produk yang di-pin hanya bisa digeser di antara produk ber-pin lainnya.
+    // =========================================================================
+    var PDRAG = { timer: null, active: false, row: null, handle: null, sx: 0, sy: 0, y: 0, ty: 0, grab: 0, raf: 0, scroller: null, endedAt: 0, lastTouch: 0, ready: false, settling: false };
+
+    function pdragScroller(el) {
+      var n = el.parentElement;
+      while (n && n !== document.body && n !== document.documentElement) {
+        var oy = getComputedStyle(n).overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight + 2) return n;
+        n = n.parentElement;
+      }
+      return null;
+    }
+
+    function pdragArm(handle, x, y) {
+      var row = handle.closest('[data-pid]');
+      if (!row || PDRAG.settling) return;
+      clearTimeout(PDRAG.timer);
+      PDRAG.row = row; PDRAG.handle = handle; PDRAG.sx = x; PDRAG.sy = y; PDRAG.y = y; PDRAG.active = false;
+      PDRAG.timer = setTimeout(pdragBegin, 380);
+    }
+
+    function pdragBegin() {
+      if (!PDRAG.row) return;
+      if (ownerOnly()) { pdragCancel(); return; }
+      clearTimeout(PRESS.t);
+      var row = PDRAG.row, rc = row.getBoundingClientRect();
+      PDRAG.active = true;
+      PDRAG.scroller = pdragScroller(row);
+      PDRAG.grab = PDRAG.y - rc.top;
+      PDRAG.ty = 0;
+      row.style.transition = '';
+      row.style.willChange = 'transform';
+      row.classList.add('pdrag-on');
+      row.style.transform = 'translateY(0) scale(1.02)';
+      try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
+      PDRAG.raf = requestAnimationFrame(pdragTick);
+    }
+
+    function pdragReduce() {
+      try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+    }
+
+    // Baris yang diseret mengikuti jari secara halus (translateY)
+    function pdragPlace() {
+      var row = PDRAG.row;
+      if (!row) return;
+      var layoutTop = row.getBoundingClientRect().top - PDRAG.ty;
+      PDRAG.ty = (PDRAG.y - PDRAG.grab) - layoutTop;
+      row.style.transform = 'translateY(' + PDRAG.ty + 'px) scale(1.02)';
+    }
+
+    // Pindahkan baris di DOM; baris lain bergeser dengan animasi (FLIP)
+    function pdragReorder(y) {
+      var row = PDRAG.row, list = row && row.parentNode;
+      if (!list) return;
+      var pin = row.getAttribute('data-pin');
+      var kids = Array.prototype.slice.call(list.children).filter(function (el) { return el.hasAttribute('data-pid'); });
+      var idx = kids.indexOf(row);
+      if (idx < 0) return;
+      var tops = [], acc = 0;
+      kids.forEach(function (el) { tops.push(acc); acc += el.offsetHeight; });
+      var fy = y - list.getBoundingClientRect().top;
+      var target = idx;
+      while (target > 0 && kids[target - 1].getAttribute('data-pin') === pin && fy < tops[target - 1] + kids[target - 1].offsetHeight / 2) target--;
+      if (target === idx) {
+        while (target < kids.length - 1 && kids[target + 1].getAttribute('data-pin') === pin && fy > tops[target + 1] + kids[target + 1].offsetHeight / 2) target++;
+      }
+      if (target === idx) return;
+      var others = kids.filter(function (el) { return el !== row; });
+      var before = others.map(function (el) { return el.getBoundingClientRect().top; });
+      var ref = target > idx ? kids[target + 1] : kids[target];
+      list.insertBefore(row, ref || null);
+      if (pdragReduce()) return;
+      others.forEach(function (el, i) {
+        var d = before[i] - el.getBoundingClientRect().top;
+        if (d && el.animate) {
+          el.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'translateY(0)' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        }
+      });
+    }
+
+    function pdragTick() {
+      if (!PDRAG.active) return;
+      var y = PDRAG.y, vh = window.innerHeight, dy = 0;
+      if (y < 170) dy = -Math.min(16, (170 - y) / 8 + 2);
+      else if (y > vh - 150) dy = Math.min(16, (y - (vh - 150)) / 8 + 2);
+      if (dy) {
+        if (PDRAG.scroller) PDRAG.scroller.scrollTop += dy; else window.scrollBy(0, dy);
+      }
+      pdragReorder(y);
+      pdragPlace();
+      PDRAG.raf = requestAnimationFrame(pdragTick);
+    }
+
+    function pdragCancel() {
+      clearTimeout(PDRAG.timer);
+      cancelAnimationFrame(PDRAG.raf);
+      if (PDRAG.row) {
+        PDRAG.row.classList.remove('pdrag-on');
+        PDRAG.row.style.transform = ''; PDRAG.row.style.transition = ''; PDRAG.row.style.willChange = '';
+      }
+      PDRAG.active = false; PDRAG.row = null; PDRAG.handle = null;
+    }
+
+    function pdragCommit() {
+      var list = document.getElementById('prod-list');
+      if (!list) return;
+      var rows = Array.prototype.slice.call(list.querySelectorAll('[data-pid]'));
+      var sorted = sortProductsAZ(state.products);
+      ['1', '0'].forEach(function (g) {
+        var ids = rows.filter(function (r) { return r.getAttribute('data-pin') === g; }).map(function (r) { return r.getAttribute('data-pid'); });
+        var set = {}; ids.forEach(function (id) { set[id] = 1; });
+        var byId = {}; sorted.forEach(function (p) { byId[String(p.id)] = p; });
+        var slots = [];
+        sorted.forEach(function (p, k) { if (set[String(p.id)]) slots.push(k); });
+        var out = sorted.slice();
+        slots.forEach(function (k, n) { if (byId[ids[n]]) out[k] = byId[ids[n]]; });
+        sorted = out;
+      });
+      sorted.forEach(function (p, k) { p.ord = k + 1; });
+      persistAll();
+    }
+
+    function pdragEnd() {
+      clearTimeout(PDRAG.timer);
+      var was = PDRAG.active, row = PDRAG.row;
+      cancelAnimationFrame(PDRAG.raf);
+      PDRAG.active = false; PDRAG.row = null; PDRAG.handle = null;
+      if (!was) {
+        if (row) { row.classList.remove('pdrag-on'); row.style.transform = ''; row.style.transition = ''; row.style.willChange = ''; }
+        return;
+      }
+      PDRAG.endedAt = Date.now();
+      pdragCommit();
+      showToast('Urutan produk disimpan');
+      PDRAG.settling = true;
+      var done = function () { PDRAG.settling = false; renderProducts(); };
+      if (row && !pdragReduce()) {
+        // baris mendarat pelan ke posisi barunya, baru daftar digambar ulang
+        row.style.transition = 'transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s ease';
+        row.style.transform = 'translateY(0) scale(1)';
+        row.style.boxShadow = '0 0 0 rgba(15,23,42,0)';
+        setTimeout(done, 200);
+      } else {
+        done();
+      }
+    }
+
+    function pdragInit() {
+      var list = document.getElementById('prod-list');
+      if (!list || PDRAG.ready) return;
+      PDRAG.ready = true;
+
+      // Sentuhan (HP)
+      list.addEventListener('touchstart', function (e) {
+        var h = e.target.closest && e.target.closest('.prod-drag');
+        if (!h || !e.touches || e.touches.length !== 1) return;
+        PDRAG.lastTouch = Date.now();
+        var t = e.touches[0];
+        pdragArm(h, t.clientX, t.clientY);
+        var move = function (ev) {
+          var tt = ev.touches && ev.touches[0]; if (!tt) return;
+          if (PDRAG.active) { ev.preventDefault(); PDRAG.y = tt.clientY; return; }
+          if (Math.abs(tt.clientX - PDRAG.sx) > 10 || Math.abs(tt.clientY - PDRAG.sy) > 10) { pdragCancel(); cleanup(); }
+        };
+        var end = function () { pdragEnd(); cleanup(); };
+        var cleanup = function () {
+          h.removeEventListener('touchmove', move);
+          h.removeEventListener('touchend', end);
+          h.removeEventListener('touchcancel', end);
+        };
+        h.addEventListener('touchmove', move, { passive: false });
+        h.addEventListener('touchend', end);
+        h.addEventListener('touchcancel', end);
+      }, { passive: true });
+
+      // Mouse (desktop)
+      list.addEventListener('mousedown', function (e) {
+        if (Date.now() - PDRAG.lastTouch < 800 || e.button !== 0) return;
+        var h = e.target.closest && e.target.closest('.prod-drag');
+        if (!h) return;
+        e.preventDefault();
+        pdragArm(h, e.clientX, e.clientY);
+        var move = function (ev) {
+          if (PDRAG.active) { PDRAG.y = ev.clientY; return; }
+          if (Math.abs(ev.clientX - PDRAG.sx) > 10 || Math.abs(ev.clientY - PDRAG.sy) > 10) { pdragCancel(); cleanup(); }
+        };
+        var up = function () { pdragEnd(); cleanup(); };
+        var cleanup = function () {
+          document.removeEventListener('mousemove', move);
+          document.removeEventListener('mouseup', up);
+        };
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', up);
+      });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pdragInit); else pdragInit();
+
     function prodTap(i) {
+      if (Date.now() - PDRAG.endedAt < 500) return;
       if (PRESS.fired) { PRESS.fired = false; return; }
       openQtyModal(i);
     }
