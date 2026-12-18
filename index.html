@@ -2531,7 +2531,7 @@
             var itemCount = (o.items || []).reduce(function (s, it) { return s + (Number(it.qty) || 0); }, 0);
             return '<div class="py-1.5 border-b border-dashed border-slate-300">' +
               '<div class="flex justify-between font-bold"><span>ID: ' + esc(o.id) + '</span><span>' + formatRp(o.total) + '</span></div>' +
-              '<div>' + esc(o.customer) + ' &bull; ' + formatQty(itemCount) + ' Item &bull; ' + esc(o.estimation || '') + '</div>' +
+              '<div>' + esc(o.customer) + wetTag(o) + ' &bull; ' + formatQty(itemCount) + ' Item &bull; ' + esc(o.estimation || '') + '</div>' +
               '<div class="text-[11px]">' + (o.paid ? 'LUNAS' : 'BELUM BAYAR') + ' | ' + esc(o.status || 'Proses') + '</div>' +
             '</div>';
           }).join('')
@@ -2674,7 +2674,7 @@
                 '<div class="flex items-start justify-between gap-3">' +
                   '<div class="min-w-0">' +
                     '<span class="est-id">ID: ' + esc(o.id) + '</span>' +
-                    '<div class="est-name truncate">' + esc(o.customer) + '</div>' +
+                    '<div class="est-name truncate">' + esc(o.customer) + wetTag(o) + '</div>' +
                     '<div class="est-meta">' + formatQty(itemCount) + ' Item <span>(' + esc(o.estimation || '') + ')</span></div>' +
                   '</div>' +
                   '<div class="text-right shrink-0">' +
@@ -3070,27 +3070,27 @@
       }).sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
       var html = rows.length
         ? '<div class="oh-wrap">' +
-          '<div class="oh-count"><span class="oh-count-num">' + rows.length + '</span> order masuk hari ini</div>' +
+          '<div class="oh-count"><span class="oh-count-num">' + rows.length + '</span> order masuk hari ini' + (rows.some(function (o) { return o.wet; }) ? ' &bull; <b style="color:#0369a1">' + rows.filter(function (o) { return o.wet; }).length + ' belum ditimbang</b>' : '') + '</div>' +
           '<div class="oh-list">' + rows.map(function (o, rowIdx) {
             var items = (o.items || []).map(function (it) {
               var sub = it.subtotal !== undefined ? Number(it.subtotal) : (Number(it.price) || 0) * (Number(it.qty) || 0);
               return '<div class="flex items-start justify-between gap-2">' +
                 '<div class="min-w-0 break-words font-bold text-slate-900">' + esc(it.name) +
-                  '<div class="text-[11.5px] font-normal text-slate-500">(' + formatRp(it.price) + ') x ' + formatQty(it.qty) + ' ' + esc(it.unit || '') + '</div></div>' +
-                '<div class="shrink-0 font-bold text-slate-900">' + formatRp(sub) + '</div></div>';
+                  '<div class="text-[11.5px] font-normal text-slate-500">(' + formatRp(it.price) + ') x ' + formatQty(it.qty) + ' ' + esc(it.unit || '') + '</div>' + (it.wet ? '<div style="font-size:11.5px;font-weight:700;color:#0369a1">Basah - belum ditimbang</div>' : '') + '</div>' +
+                '<div class="shrink-0 font-bold text-slate-900">' + (it.wet ? 'Menyusul' : formatRp(sub)) + '</div></div>';
             }).join('') || '<div class="text-slate-400">-</div>';
             var est = o.estimatedFinishDate ? formatIronDateLabel(o.estimatedFinishDate) : (o.estimation || '-');
             return '<div class="oh-card">' +
               '<div class="flex items-center gap-2.5" style="cursor:pointer" onclick="openDetailFromModal(' + state.orders.indexOf(o) + ', openOrderHariIniModal)">' +
                 '<span class="oh-no">' + (rows.length - rowIdx) + '</span>' +
-                '<div class="oh-name break-words">' + esc(o.customer || 'Pelanggan') + '</div>' +
+                '<div class="oh-name break-words">' + esc(o.customer || 'Pelanggan') + wetTag(o) + '</div>' +
               '</div>' +
               '<div class="oh-dates">' +
                 '<div class="oh-chip"><div class="oh-lbl">Tanggal Masuk</div>' + esc(String(o.createdAt || '').slice(0, 16)) + '</div>' +
                 '<div class="oh-chip"><div class="oh-lbl">Estimasi Selesai</div>' + esc(est) + '</div>' +
               '</div>' +
               '<div class="oh-prod"><div class="oh-lbl">Produk</div>' + items + '</div>' +
-              '<div class="oh-total"><span>Total</span><span>' + formatRp(orderTotal(o)) + '</span></div>' +
+              '<div class="oh-total"><span>Total</span><span>' + (o.wet ? 'Menyusul' : formatRp(orderTotal(o))) + '</span></div>' +
             '</div>';
           }).join('') + '</div></div>'
         : '<div class="oh-wrap"><div class="oh-empty">Belum ada order yang masuk hari ini.</div></div>';
@@ -3492,6 +3492,7 @@
     }
 
     function openPayModal(idx, fromPiutang) {
+      if (state.orders[idx] && state.orders[idx].wet) { showToast(WET_MSG); return; }
       var o = state.orders[idx];
       if (!o) return;
       var tot = orderTotal(o), paid = Math.min(tot, orderPaid(o)), sisa = tot - paid;
@@ -3572,7 +3573,7 @@
       });
       rows.sort(function (a, b) { return String(a.o.createdAt).localeCompare(String(b.o.createdAt)); });
       var html = rows.map(function (r) {
-        return '<div class="p-2.5 rounded-xl border border-slate-200 space-y-1.5"><div class="flex justify-between gap-2"><div class="min-w-0"><div class="font-bold text-slate-900 break-words">' + esc(r.o.customer) + '</div><div class="text-[11px] text-slate-400">' + esc(r.o.id) + ' &bull; ' + esc(String(r.o.createdAt || '').slice(0, 10)) + '</div></div>' +
+        return '<div class="p-2.5 rounded-xl border border-slate-200 space-y-1.5"><div class="flex justify-between gap-2"><div class="min-w-0"><div class="font-bold text-slate-900 break-words">' + esc(r.o.customer) + wetTag(r.o) + '</div><div class="text-[11px] text-slate-400">' + esc(r.o.id) + ' &bull; ' + esc(String(r.o.createdAt || '').slice(0, 10)) + '</div></div>' +
           '<div class="text-right shrink-0"><div class="font-bold text-rose-700">' + formatRp(r.s) + '</div><div class="text-[11px] text-slate-400">dari ' + formatRp(orderTotal(r.o)) + '</div></div></div>' +
           '<div class="grid grid-cols-2 gap-2"><button type="button" onclick="openPayModal(' + r.idx + ',1)" class="py-1.5 rounded-lg bg-[#2b7a5b] text-white font-bold">Bayar</button><button type="button" onclick="waRemindDebt(' + r.idx + ')" class="py-1.5 rounded-lg bg-slate-100 text-slate-700 font-bold border border-slate-200">WA Tagih</button></div></div>';
       }).join('') || '<div class="text-center text-slate-500 py-6">Tidak ada piutang. Semua order sudah lunas.</div>';
@@ -3792,7 +3793,7 @@
         return '<div class="p-2.5 rounded-xl border ' + (r.due ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200') + '">' +
           '<div class="flex items-start justify-between gap-2">' +
             '<div class="min-w-0" style="cursor:pointer" onclick="openDetailFromModal(' + r.idx + ', openRemindModal)">' +
-              '<div class="font-bold text-slate-900 break-words">' + esc(o.customer) + procTag + '</div>' +
+              '<div class="font-bold text-slate-900 break-words">' + esc(o.customer) + procTag + wetTag(o) + '</div>' +
               '<div class="text-[11px] text-slate-500">ID ' + esc(o.id) + ' &bull; ' + age + (o.remindCount ? ' &bull; ' + o.remindCount + 'x diingatkan' : '') + '</div>' +
             '</div>' + chip +
           '</div>' +
@@ -3894,7 +3895,7 @@
         var lines = r.its.map(function (it) {
           return '<div class="text-slate-600">' + esc(it.name) + ' &bull; ' + formatQty(trunc2(it.qty)) + ' ' + esc(it.unit || '') + '</div>';
         }).join('');
-        return '<div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border border-slate-200"><div class="min-w-0"><div class="font-bold text-slate-900 break-words">' + esc(r.o.customer) + '</div><div class="text-[11px] text-slate-400">' + esc(r.o.id) + ' &bull; ' + esc(r.o.estimation || '') + ' &bull; Ambil: ' + esc(formatIronDateLabel(r.o.estimatedFinishDate)) + '</div>' + lines + '</div>' +
+        return '<div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border border-slate-200"><div class="min-w-0"><div class="font-bold text-slate-900 break-words">' + esc(r.o.customer) + wetTag(r.o) + '</div><div class="text-[11px] text-slate-400">' + esc(r.o.id) + ' &bull; ' + esc(r.o.estimation || '') + ' &bull; Ambil: ' + esc(formatIronDateLabel(r.o.estimatedFinishDate)) + '</div>' + lines + '</div>' +
           '<button type="button" onclick="confirmIronHide(\'' + esc(r.o.id) + '\')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-bold border border-rose-200">Hapus</button></div>';
       }).join('') || '<div class="text-center text-slate-500 py-6">Belum ada setrikaan yang jatuh tempo pada tanggal ini</div>';
       var btnCls = 'px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50';
@@ -4812,7 +4813,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v104';
+    var APP_VERSION = 'Q.v106';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
@@ -4870,6 +4871,7 @@
             '<span>Subtotal:</span>' +
             '<span id="qty-sub-preview" class="text-[color:var(--pd)] font-bold">' + formatRp(0) + '</span>' +
           '</div>' +
+          (String(prod.unit).toLowerCase() === 'kg' ? '<button type="button" onclick="addWetToCart(' + prodIndex + ')" class="w-full py-2.5 rounded-xl border-2 border-sky-600 text-sky-700 font-bold text-sm">Pakaian Basah (timbang nanti)</button>' : '') +
           '<button type="button" onclick="confirmAddToCart(' + prodIndex + ')" class="w-full py-2.5 rounded-xl bg-[color:var(--p)] text-white font-bold text-sm">Masukkan ke Keranjang</button>' +
         '</div>',
         true
@@ -4919,6 +4921,45 @@
       renderCartSummary();
       closeModal();
       showToast(prod.name + ' (' + formatQty(q) + ' ' + prod.unit + ') ditambahkan');
+    }
+
+    function addWetToCart(prodIndex) {
+      var prod = state.products[prodIndex];
+      if (!prod) return;
+      if (state.trx.cart.some(function (x) { return !x.wet; })) { showToast('Simpan dulu order kering, pakaian basah dibuat terpisah'); return; }
+      state.trx.cart.push({ prodId: prod.id, name: prod.name, price: prod.price, unit: prod.unit, qty: 0, subtotal: 0, wet: true });
+      renderCartSummary();
+      closeModal();
+      showToast(prod.name + ' (basah) ditambahkan');
+    }
+
+    function wetTag(o) {
+      return o && o.wet ? ' <span style="display:inline-block;padding:1px 7px;border-radius:999px;background:#0284c7;color:#fff;font-size:10px;font-weight:700;white-space:nowrap">BASAH - BELUM DITIMBANG</span>' : '';
+    }
+
+    var WET_MSG = 'Belum ditimbang. Timbang dulu.';
+
+    function openWeighModal(idx) {
+      var o = state.orders[idx];
+      if (!o || !o.wet) return;
+      openModal('Timbang - ' + o.customer, '<div class="space-y-3 text-xs">' + o.items.map(function (it, i) {
+        return '<label class="block"><span class="font-semibold block mb-1">' + esc(it.name) + ' (' + formatRp(it.price) + '/' + esc(it.unit) + ')</span><input type="tel" id="wg-' + i + '" placeholder="Berat (Kg)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-base" /></label>';
+      }).join('') + '<button type="button" onclick="saveWeigh(' + idx + ')" class="w-full py-2.5 rounded-xl bg-[color:var(--p)] text-white font-bold text-sm">Simpan Berat</button></div>', true);
+    }
+
+    function saveWeigh(idx) {
+      var o = state.orders[idx];
+      if (!o || !o.wet) return;
+      var q = o.items.map(function (it, i) { return parseQty(document.getElementById('wg-' + i).value); });
+      if (q.some(function (n) { return !(n > 0); })) { showToast('Isi semua berat lebih dari 0'); return; }
+      o.items.forEach(function (it, i) { it.qty = q[i]; it.subtotal = Math.round(it.price * q[i]); delete it.wet; });
+      o.subtotal = o.items.reduce(function (a, it) { return a + it.subtotal; }, 0);
+      o.total = Math.max(0, o.subtotal - Number(o.discount || 0));
+      o.wet = false;
+      o.weighedAt = getNowStampMin();
+      persistAll(); renderDashboard(); renderOrdersLists(); closeModal();
+      showToast('Total ' + formatRp(o.total));
+      openDetailScreenByIndex(idx);
     }
 
     function openNewCustomerModal() {
@@ -5015,7 +5056,7 @@
         return '<div class="card-box p-3 flex items-start gap-3">' +
           '<input type="checkbox" ' + (arsip.sel[o.id] ? 'checked ' : '') + 'onchange="arsipToggle(\'' + id + '\', this.checked)" class="w-5 h-5 mt-0.5 shrink-0" />' +
           '<div class="flex-1 min-w-0"><div class="text-[13px] font-bold text-[color:var(--pd)]">' + id + '</div>' +
-          '<div class="text-[14px] font-semibold text-[color:var(--pdd)] break-words" style="cursor:pointer" onclick="openDetailScreenByIndex(' + r.idx + ')">' + esc(o.customer) + '</div>' +
+          '<div class="text-[14px] font-semibold text-[color:var(--pdd)] break-words" style="cursor:pointer" onclick="openDetailScreenByIndex(' + r.idx + ')">' + esc(o.customer) + wetTag(o) + '</div>' +
           '<div class="text-[11.5px] text-slate-500">' + esc(String(o.createdAt || '').slice(0, 16)) + '</div>' + (o.items || []).map(function (it) { var multi = (o.items || []).length > 1; var sub = it.subtotal !== undefined ? Number(it.subtotal) : (Number(it.price) || 0) * (Number(it.qty) || 0); return '<div class="text-[11.5px] text-slate-600' + (multi ? ' flex justify-between gap-2' : '') + '"><span>' + esc(it.name) + ' (' + formatQty(it.qty) + ' ' + esc(it.unit || '') + ')</span>' + (multi ? '<span class="shrink-0 font-medium">' + formatRp(sub) + '</span>' : '') + '</div>'; }).join('') + '</div>' +
           '<div class="text-right shrink-0"><div class="text-[13px] font-semibold">' + formatRp(o.total) + '</div>' +
           '<div class="text-[11px] ' + (r.paid ? 'text-emerald-700' : 'text-rose-700') + ' font-semibold">' + (r.paid ? 'LUNAS' : 'BELUM LUNAS') + '</div>' +
@@ -5061,6 +5102,7 @@
     }
 
     function arsipMarkPaid(o) {
+      if (o.wet) return;
       var total = Math.max(0, Number(o.subtotal || o.total || 0) - Number(o.discount || 0));
       o.total = total;
       payRemainder(o, extractPaymentMethod(o.paymentType));
@@ -5080,6 +5122,7 @@
     function arsipAmbil() {
       var list = arsipSelected();
       if (!list.length) { showToast('Centang order terlebih dahulu'); return; }
+      list = list.filter(function (i) { return !state.orders[i].wet; });
       list.forEach(function (i) { var oo = state.orders[i]; if (oo.status !== 'Ambil' || !oo.takenAt) oo.takenAt = getNowStampMin(); oo.status = 'Ambil'; arsipMarkPaid(oo); });
       persistAll(); renderDashboard(); arsipRender();
       showToast(list.length + ' order dijadikan Ambil (otomatis lunas)');
@@ -5097,7 +5140,7 @@
       var sum = 0;
       var body = rows.map(function (r) {
         sum += Number(r.o.total || 0);
-        return '<tr><td>' + esc(r.o.id) + '</td><td>' + esc(String(r.o.createdAt || '').slice(0, 10)) + '</td><td>' + esc(r.o.customer) + '</td><td>' + esc(r.o.status || 'Proses') + '</td><td>' + (r.paid ? 'Lunas' : 'Belum') + '</td><td style="text-align:right">' + formatRp(r.o.total) + '</td></tr>';
+        return '<tr><td>' + esc(r.o.id) + '</td><td>' + esc(String(r.o.createdAt || '').slice(0, 10)) + '</td><td>' + esc(r.o.customer) + '</td><td>' + esc(r.o.status || 'Proses') + (r.o.wet ? ' (Belum Ditimbang)' : '') + '</td><td>' + (r.paid ? 'Lunas' : 'Belum') + '</td><td style="text-align:right">' + formatRp(r.o.total) + '</td></tr>';
       }).join('');
       var per = (arsipVal('arsip-from') || '...') + ' s/d ' + (arsipVal('arsip-to') || '...');
       openModal('Export PDF Arsip',
@@ -5452,6 +5495,12 @@
       chkStyleOpts('paid');
       chkStyleOpts('method');
       chkStyleOpts('disc-type');
+      if (state.trx.cart.some(function (x) { return x.wet; })) {
+        ['chk-paid', 'chk-method', 'chk-disc', 'chk-sum'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) (id === 'chk-sum' ? el : el.parentNode).style.display = 'none';
+        });
+      }
     }
 
     function chkPickOpt(field, val) {
@@ -5656,6 +5705,10 @@
         estManual: estManual,
         deliveryChannel: 'datang langsung'
       };
+      if (orderObj.items.some(function (x) { return x.wet; })) {
+        orderObj.wet = true;
+        orderObj.paymentType = 'belum_bayar cash/tunai';
+      }
 
       state.orders.unshift(orderObj);
       state.trx.cart = [];
@@ -5790,7 +5843,7 @@
                   (o.priority ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">PRIORITAS</span>' : '') +
                 '</div>' +
                 '<button type="button" onclick="openDetailScreenByIndex(' + idx + ')" class="mt-1 text-left text-[15px] font-bold text-[color:var(--pd)] hover:underline block">' +
-                  esc(o.customer) +
+                  esc(o.customer) + wetTag(o) +
                 '</button>' +
                 '<div class="text-[11px] text-slate-500">' + esc(o.createdAt) + ' &bull; ' + esc(o.phone || '-') + '</div>' +
               '</div>' +
@@ -5862,7 +5915,7 @@
             '<span>' + esc(o.createdAt) + '</span>' +
           '</div>' +
           '<div class="flex justify-between items-center font-medium">' +
-            '<span class="truncate pr-2">' + esc(o.customer) + '</span>' +
+            '<span class="truncate pr-2">' + esc(o.customer) + wetTag(o) + '</span>' +
             '<span class="whitespace-nowrap">' + formatRp(total) + '</span>' +
           '</div>' +
           '<div class="flex justify-between items-center"><span>No HP :</span><span>' + esc(o.phone || '-') + '</span></div>' +
@@ -5879,6 +5932,7 @@
         '</div>' +
 
 
+        (o.wet ? '<div class="px-10 pt-4"><button type="button" onclick="openWeighModal(' + idx + ')" class="w-full py-3 rounded-xl bg-sky-600 text-white font-bold text-sm">BELUM DITIMBANG - Timbang Sekarang</button></div>' : '') +
         '<div class="px-10 pt-4 pb-2 text-center">' +
           '<button type="button" onclick="openInventoryModal(' + idx + ')" class="dt-btn w-full text-white font-semibold text-[13px] py-2.5">PILIH INVENTORI</button>' +
           '<div class="mt-3 text-[13.5px] text-slate-900">Detail Item Inventori</div>' +
@@ -6028,6 +6082,7 @@
     }
 
     function setOrderStatus(idx, status, silent) {
+      if (status === 'Ambil' && state.orders[idx] && state.orders[idx].wet) { showToast(WET_MSG); return; }
       var o = state.orders[idx];
       if (!o) return;
       var prevStatus = o.status;
@@ -6098,6 +6153,7 @@
     }
 
     function openPaidModal(idx) {
+      if (state.orders[idx] && state.orders[idx].wet) { showToast(WET_MSG); return; }
       var o = state.orders[idx];
       if (!o) return;
       openModal('Input Nominal Bayar (Rp)',
@@ -6162,6 +6218,7 @@
       o.total = total;
 
       var method = extractPaymentMethod(o.paymentType);
+      if (o.wet) { showToast(WET_MSG); return; }
       var currentlyPaid = Boolean(o.paid) && Number(o.paidAmount || 0) >= total;
 
       if (currentlyPaid) {
@@ -6275,8 +6332,9 @@
       L.push('------------------------------');
       L.push('ID Pelanggan : ' + (o.id || ''));
       L.push('Tanggal :' + (o.createdAt || ''));
-      L.push('Pembayaran : ' + (isPaid ? 'Lunas' : 'Belum Lunas'));
-      L.push('Status : ' + (o.status || 'Proses'));
+      if (!o.wet) L.push('Pembayaran : ' + (isPaid ? 'Lunas' : 'Belum Lunas'));
+      L.push('Status : ' + (o.wet ? '*Belum Ditimbang*' : (o.status || 'Proses')));
+      if (!o.wet && o.weighedAt) L.push('Keterangan : Ditimbang setelah selesai (pakaian diterima basah)');
       L.push('Nama : *' + (o.customer || '-') + '*' + (phone ? ' (' + phone + ')' : ''));
       L.push('Est : ' + estText);
       L.push('Note :' + (o.notes ? ' ' + o.notes : ''));
@@ -6288,6 +6346,14 @@
         L.push(' ' + inv.name + ' x' + inv.qty);
       });
       L.push('------------------------------');
+      if (o.wet) {
+        L.push('Total : *Menyusul setelah ditimbang*');
+        L.push('');
+        L.push('Pakaian diterima dalam keadaan basah dan akan ditimbang setelah selesai diproses.');
+        L.push('------------------------------');
+        L.push(footerText());
+        return L.join('\n').replace(/ x 0(kg)?\)/gi, '/Kg)');
+      }
       L.push('SubTotal : ' + formatRp(subtotal));
       if (discount > 0) L.push('Diskon : -' + formatRp(discount));
       L.push('Total : *' + formatRp(total) + '*');
@@ -6908,6 +6974,14 @@
         out += (o.createdAt || '').slice(0, 16).replace('T', ' ') + '\n';
         out += 'Tgl Selesai:\n' + (o.estimation || '-') + '\n';
         if (o.priority) out += '*** PRIORITAS ***\n';
+        if (o.wet) {
+          out += FEED + FONT_B + BIG_ON + 'BASAH\nBELUM DITIMBANG\n' + BIG_OFF + FONT_A + line;
+          out += 'Note: ' + (o.notes || '') + '\n' + line + LEFT;
+          (o.items || []).forEach(function (it) { out += String(it.name).toUpperCase() + '\n'; });
+          out += line + '\nBerat : ............ Kg\n\n\nHarga : Rp ..............\n\n' + line;
+          out += 'Item Lainnya :\n\n' + line + '\n\n\n';
+          return out;
+        }
         out += FEED + FONT_B + BIG_ON + (isPaidLbl ? 'LUNAS' : 'BELUM LUNAS') + '\n' + BIG_OFF + FONT_A;
         out += line;
         out += (isPaidLbl ? 'Total: ' + formatRp(o.total) : 'Harus Bayar: ' + formatRp(sisaLbl)) + '\n';
@@ -6939,7 +7013,7 @@
       out += line;
       out += padLine('Sub-total', formatRp(o.subtotal), w) + '\n';
       if (Number(o.discount) > 0) out += padLine('Diskon', '-' + formatRp(o.discount), w) + '\n';
-      out += BOLD_ON + padLine('TOTAL', formatRp(o.total), w) + '\n' + BOLD_OFF;
+      out += BOLD_ON + padLine('TOTAL', o.wet ? 'Menyusul' : formatRp(o.total), w) + '\n' + BOLD_OFF;
       out += padLine('Bayar', formatRp(o.paidAmount), w) + '\n';
       out += padLine('Status', o.status + ' (' + (o.paid ? 'LUNAS' : 'BELUM BAYAR') + ')', w) + '\n';
       out += 'Est: ' + (o.estimation || '-') + '\n';
@@ -7293,6 +7367,22 @@
           '</div>'
         : '';
 
+      if (o.wet && mode === 'label') {
+        var hr = '<div class="border-t border-dashed border-slate-500 my-2"></div>';
+        openModal(titles.label,
+          '<div id="print-area" class="p-3.5 border border-slate-300 rounded-xl bg-white text-xs font-mono text-center text-slate-900">' +
+            '<div class="text-base font-bold">' + esc(String(o.customer).toUpperCase()) + '</div>' +
+            '<div>' + esc(o.phone && o.phone !== '-' ? 'HP: ' + o.phone : '') + '</div>' +
+            '<div class="text-lg">' + esc(o.id) + '</div>' +
+            '<div>' + esc(String(o.createdAt).slice(0, 16)) + '</div><div>Tgl Selesai:<br>' + esc(o.estimation || '-') + '</div>' +
+            '<div class="text-lg font-bold mt-2">BASAH<br>BELUM DITIMBANG</div>' + hr +
+            '<div>Note: ' + esc(o.notes || '') + '</div>' + hr +
+            '<div class="text-left">' + o.items.map(function (it) { return esc(String(it.name).toUpperCase()); }).join('<br>') + hr +
+            '<div class="py-2">Berat : ............ Kg</div><div class="py-2">Harga : Rp ..............</div>' + hr + 'Item Lainnya :<br><br></div>' +
+          '</div>' +
+          '<button type="button" onclick="printOrderNow(' + idx + ',\'label\',true)" class="no-print mt-3 w-full py-3 rounded-xl bg-[color:var(--pd)] text-white font-bold text-sm">Cetak ke Printer Thermal</button>');
+        return;
+      }
       openModal(titles[mode] || 'Preview Cetak',
         '<div id="print-area" class="p-3.5 border border-slate-300 rounded-xl bg-white text-xs font-mono space-y-2 text-slate-900">' +
           '<div class="text-center border-b border-dashed border-slate-400 pb-2">' +
@@ -7308,7 +7398,7 @@
             '<div class="flex justify-between"><span>Status:</span><span class="' + FB + '">' + esc(o.status) + ' (' + (o.paid ? 'LUNAS' : 'BELUM BAYAR') + ')</span></div>' +
           '</div>' +
           '<div class="border-b border-dashed border-slate-400 pb-2">' + itemsHtml + '</div>' +
-          '<div class="flex justify-between ' + FB + ' text-sm"><span>TOTAL</span><span>' + formatRp(o.total) + '</span></div>' +
+          '<div class="flex justify-between ' + FB + ' text-sm"><span>TOTAL</span><span>' + (o.wet ? 'Menyusul (belum ditimbang)' : formatRp(o.total)) + '</span></div>' +
           qrBlock +
         '</div>' +
         '<div class="mt-3 no-print">' +
