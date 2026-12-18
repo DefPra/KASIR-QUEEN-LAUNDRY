@@ -5072,7 +5072,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v119';
+    var APP_VERSION = 'Q.v120';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i, ev) {
@@ -5948,7 +5948,7 @@
           '</div>' +
           '<div>' +
             '<label class="font-semibold block mb-1">Catatan</label>' +
-            '<input type="text" id="chk-note" placeholder="Catatan khusus cucian..." class="w-full px-3 py-2 rounded-xl border border-slate-300" />' +
+            '<input type="text" id="chk-note" placeholder="Catatan khusus cucian..." autocapitalize="characters" oninput="noteUpper(this)" onblur="noteUpper(this, true)" style="text-transform:uppercase" class="w-full px-3 py-2 rounded-xl border border-slate-300" />' +
           '</div>' +
           '<div id="chk-sum" class="p-3 rounded-xl bg-[color:var(--t1)] border border-[color:var(--t2)] space-y-1 font-bold text-sm"></div>' +
           '<button type="button" onclick="submitCheckout()" class="w-full py-2.5 rounded-xl bg-[color:var(--p)] hover:bg-[color:var(--pd)] text-white font-bold text-sm">Simpan Order</button>' +
@@ -6099,7 +6099,7 @@
         }
         manualDate = addDaysToDateStr(getLocalDateStr(new Date()), manualN);
       }
-      var note = document.getElementById('chk-note').value.trim();
+      var note = document.getElementById('chk-note').value.trim().toUpperCase();
       var subtotal = state.trx.cart.reduce(function (s, x) { return s + x.subtotal; }, 0);
 
       var now = new Date();
@@ -6163,7 +6163,7 @@
         paid: isPaid,
         paidAmount: isPaid ? subtotal - disc0.amount : (payMode0 === '2' ? dp0 : 0),
         dpAmount: payMode0 === '2' ? dp0 : 0,
-        priority: false,
+        priority: tempDays === 0, // order Express (selesai hari ini) otomatis PRIORITAS
         packageDays: tempDays,
         estimatedFinishDate: computedFinishDate,
         estManual: estManual,
@@ -6408,7 +6408,7 @@
 
         '<div class="px-4 pt-3 pb-4 text-center space-y-2.5">' +
           '<label for="detail-note-inp" class="block text-[14px] text-slate-900">Catatan:</label>' +
-          '<textarea id="detail-note-inp" rows="4" class="dt-note w-full p-2.5 text-sm text-slate-900 outline-none">' + esc(o.notes || '') + '</textarea>' +
+          '<textarea id="detail-note-inp" rows="4" autocapitalize="characters" oninput="noteUpper(this)" onblur="noteUpper(this, true)" style="text-transform:uppercase" class="dt-note w-full p-2.5 text-sm text-slate-900 outline-none">' + esc(o.notes || '') + '</textarea>' +
           '<button type="button" onclick="saveOrderNote(' + idx + ')" class="dt-btn px-6 py-2.5 text-white font-semibold text-[12.5px]">UPDATE CATATAN</button>' +
         '</div>' +
 
@@ -6540,10 +6540,21 @@
       showToast('Inventori diperbarui');
     }
 
+    // Ubah isi kolom catatan jadi HURUF BESAR (kursor tetap; tidak mengganggu saat keyboard sedang menyusun kata)
+    function noteUpper(el, force) {
+      if (!el) return;
+      if (!force && window.event && window.event.isComposing) return;
+      var v = el.value, u = v.toUpperCase();
+      if (v === u) return;
+      var a = el.selectionStart, b = el.selectionEnd;
+      el.value = u;
+      try { el.setSelectionRange(a, b); } catch (e) {}
+    }
+
     function saveOrderNote(idx) {
       var o = state.orders[idx];
       if (!o) return;
-      o.notes = document.getElementById('detail-note-inp').value.trim();
+      o.notes = document.getElementById('detail-note-inp').value.trim().toUpperCase();
       persistAll();
       showToast('Catatan diperbarui');
     }
