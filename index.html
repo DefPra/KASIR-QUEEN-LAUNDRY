@@ -274,6 +274,38 @@
     @keyframes qlPop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
     @keyframes qlWrite { to { clip-path: inset(-30% -10% -30% -10%); } }
     @media (prefers-reduced-motion: reduce) { #ql-splash .ql-fly, #ql-splash .ql-bg { transition-duration: .01ms !important; } #ql-splash .ql-fly * { animation-duration: .01ms !important; } }
+
+    /* ===== TAMPILAN KELOLA PRODUK: kartu per produk + form edit. Hanya tampilan. ===== */
+    .pm-add { border-radius: 16px; background: linear-gradient(135deg, rgb(var(--p-rgb)/0.12), rgb(var(--p-rgb)/0.03)); border: 1px solid rgb(var(--p-rgb)/0.25); overflow: hidden; }
+    .pm-add > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 13px; color: var(--pd); }
+    .pm-add > summary::-webkit-details-marker { display: none; }
+    .pm-add > summary .pm-plus { width: 24px; height: 24px; border-radius: 999px; background: var(--p); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1; }
+    .pm-add[open] > summary { border-bottom: 1px solid rgb(var(--p-rgb)/0.2); }
+    .pm-add .pm-form { padding: 12px 14px 14px; display: grid; gap: 8px; }
+    .pm-in { width: 100%; padding: 9px 12px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; font-size: 13.5px; outline: none; }
+    .pm-in:focus { border-color: var(--p); box-shadow: 0 0 0 3px rgb(var(--p-rgb)/0.15); }
+    .pm-lbl { font-size: 11px; font-weight: 700; color: #64748b; margin-bottom: 3px; display: block; }
+    .pm-btn { padding: 10px 12px; border-radius: 12px; font-weight: 800; font-size: 13px; border: 0; cursor: pointer; }
+    .pm-btn-main { background: var(--p); color: #fff; }
+    .pm-btn-main:active { background: var(--pd); }
+    .pm-btn-ghost { background: #f1f5f9; color: #475569; }
+    .pm-list { display: grid; gap: 10px; }
+    .pm-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 12px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+    .pm-item.pm-editing { border-color: var(--p); box-shadow: 0 0 0 3px rgb(var(--p-rgb)/0.12); }
+    .pm-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .pm-name { font-weight: 800; font-size: 14px; color: #0f172a; line-height: 1.25; word-break: break-word; }
+    .pm-meta { margin-top: 4px; display: flex; align-items: center; gap: 6px; font-size: 11px; color: #64748b; }
+    .pm-chip { padding: 1px 8px; border-radius: 999px; background: rgb(var(--p-rgb)/0.12); color: var(--pd); font-weight: 800; font-size: 10.5px; }
+    .pm-price { font-weight: 800; font-size: 15px; color: var(--pd); white-space: nowrap; }
+    .pm-actions { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e2e8f0; display: flex; gap: 6px; }
+    .pm-act { flex: 1; padding: 7px 6px; border-radius: 10px; font-weight: 800; font-size: 12px; border: 1px solid transparent; cursor: pointer; text-align: center; }
+    .pm-act-edit { background: rgb(var(--p-rgb)/0.12); color: var(--pd); border-color: rgb(var(--p-rgb)/0.3); }
+    .pm-act-del { background: #ffe4e6; color: #be123c; border-color: #fecdd3; }
+    .pm-act:active { transform: scale(.97); }
+    .pm-edit { display: none; margin-top: 10px; padding: 12px; border-radius: 14px; background: #f8fafc; border: 1px solid #e2e8f0; gap: 8px; }
+    .pm-edit.open { display: grid; }
+    .pm-count { font-size: 11.5px; color: #64748b; font-weight: 700; padding: 0 2px; }
+    .pm-empty { text-align: center; color: #94a3b8; font-size: 12.5px; padding: 24px 0; }
   </style>
   <style id="gm-theme">
     /* ===== TEMA GABUNGAN: Material 3 Expressive (bentuk, warna, gerak) + Apple Liquid Glass (kaca) ===== */
@@ -4399,33 +4431,56 @@
       if (isStaff() && ['produk', 'pengeluaran', 'pengaturan', 'mutasi', 'pembukuan'].indexOf(menu) > -1) { ownerOnly(); return; }
       if (menu === 'produk') {
         var prodRows = state.products.map(function (p) {
-          return '<div class="py-2 border-b border-slate-100 flex justify-between items-center gap-2 text-xs">' +
-            '<div class="min-w-0"><div class="font-bold text-slate-900 truncate">' + esc(p.name) + '</div><div class="text-[11px] text-slate-500">' + esc(p.cat) + ' &bull; ' + esc(p.unit) + '</div></div>' +
-            '<div class="flex items-center gap-2 shrink-0">' +
-              '<button type="button" id="iron-btn-' + esc(p.id) + '" onclick="toggleProductIron(\'' + esc(p.id) + '\')" class="' + ironBtnClass(productIsIron(p)) + '">' + ironBtnLabel(productIsIron(p)) + '</button>' +
-              '<span class="font-bold text-[color:var(--pd)]">' + formatRp(p.price) + '</span>' +
-              '<button type="button" onclick="confirmDeleteProduct(\'' + esc(p.id) + '\')" class="px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[11px]">Hapus</button>' +
+          var id = esc(p.id);
+          return '<div class="pm-item" id="pm-row-' + id + '" data-name="' + esc(String(p.name).toLowerCase()) + '">' +
+            '<div class="pm-main">' +
+              '<div class="min-w-0"><div class="pm-name" id="pm-name-' + id + '">' + esc(p.name) + '</div>' +
+              '<div class="pm-meta"><span class="pm-chip" id="pm-cat-' + id + '">' + esc(p.cat) + '</span><span id="pm-unit-' + id + '">per ' + esc(p.unit) + '</span></div></div>' +
+              '<div class="pm-price" id="pm-price-' + id + '">' + formatRp(p.price) + '</div>' +
+            '</div>' +
+            '<div class="pm-actions">' +
+              '<button type="button" onclick="toggleProductEdit(\'' + id + '\')" class="pm-act pm-act-edit">&#9998; Edit</button>' +
+              '<button type="button" id="iron-btn-' + id + '" onclick="toggleProductIron(\'' + id + '\')" class="pm-act ' + ironBtnClass(productIsIron(p)) + '">' + ironBtnLabel(productIsIron(p)) + '</button>' +
+              '<button type="button" onclick="confirmDeleteProduct(\'' + id + '\')" class="pm-act pm-act-del">Hapus</button>' +
+            '</div>' +
+            '<div class="pm-edit" id="pm-edit-' + id + '">' +
+              '<div><label class="pm-lbl">Nama Layanan / Produk</label><input type="text" id="pm-e-name-' + id + '" value="' + esc(p.name) + '" class="pm-in" /></div>' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+                '<div><label class="pm-lbl">Harga (Rp)</label><input type="number" inputmode="numeric" id="pm-e-price-' + id + '" value="' + esc(p.price) + '" class="pm-in" /></div>' +
+                '<div><label class="pm-lbl">Kategori</label><select id="pm-e-cat-' + id + '" class="pm-in">' +
+                  ['KILOAN', 'SATUAN', 'M2'].map(function (c) { return '<option value="' + c + '"' + (c === p.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('') +
+                '</select></div>' +
+              '</div>' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+                '<button type="button" onclick="toggleProductEdit(\'' + id + '\')" class="pm-btn pm-btn-ghost">Batal</button>' +
+                '<button type="button" onclick="saveProductEdit(\'' + id + '\')" class="pm-btn pm-btn-main">Simpan</button>' +
+              '</div>' +
             '</div>' +
           '</div>';
         }).join('');
 
         openModal('Kelola Produk (' + state.products.length + ')',
           '<div class="space-y-3">' +
-            '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">' +
-              '<div class="font-bold text-slate-800">+ Tambah Produk Baru</div>' +
-              '<input type="text" id="new-prod-name" placeholder="Nama Layanan / Produk" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />' +
-              '<div class="grid grid-cols-2 gap-2">' +
-                '<input type="number" id="new-prod-price" placeholder="Harga (Rp)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />' +
-                '<select id="new-prod-cat" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">' +
-                  '<option value="KILOAN">KILOAN</option>' +
-                  '<option value="SATUAN">SATUAN</option>' +
-                  '<option value="M2">M2</option>' +
-                '</select>' +
+            '<details class="pm-add">' +
+              '<summary><span class="pm-plus">+</span> Tambah Produk Baru</summary>' +
+              '<div class="pm-form">' +
+                '<div><label class="pm-lbl">Nama Layanan / Produk</label><input type="text" id="new-prod-name" placeholder="Contoh: Cuci Kering" class="pm-in" /></div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+                  '<div><label class="pm-lbl">Harga (Rp)</label><input type="number" inputmode="numeric" id="new-prod-price" placeholder="0" class="pm-in" /></div>' +
+                  '<div><label class="pm-lbl">Kategori</label><select id="new-prod-cat" class="pm-in">' +
+                    '<option value="KILOAN">KILOAN</option>' +
+                    '<option value="SATUAN">SATUAN</option>' +
+                    '<option value="M2">M2</option>' +
+                  '</select></div>' +
+                '</div>' +
+                '<label class="flex items-center gap-2 font-semibold text-slate-700 text-xs"><input type="checkbox" id="new-prod-iron" class="w-4 h-4" /> Produk Setrika (masuk ke Setrika Hari Ini)</label>' +
+                '<button type="button" onclick="addNewProduct()" class="pm-btn pm-btn-main">Simpan Produk</button>' +
               '</div>' +
-              '<label class="flex items-center gap-2 font-semibold text-slate-700"><input type="checkbox" id="new-prod-iron" class="w-4 h-4" /> Produk Setrika (masuk ke Setrika Hari Ini)</label>' +
-              '<button type="button" onclick="addNewProduct()" class="w-full py-2 rounded-lg bg-[color:var(--p)] text-white font-bold">Simpan Produk</button>' +
-            '</div>' +
-            '<div>' + prodRows + '</div>' +
+            '</details>' +
+            '<input type="text" id="pm-search" oninput="filterProductManage()" placeholder="Cari produk..." class="pm-in" />' +
+            '<div class="pm-count" id="pm-count">' + state.products.length + ' produk</div>' +
+            '<div class="pm-list" id="pm-list">' + (prodRows || '<div class="pm-empty">Belum ada produk</div>') + '</div>' +
+            '<div class="pm-empty" id="pm-none" style="display:none">Produk tidak ditemukan</div>' +
           '</div>'
         );
         return;
@@ -4544,7 +4599,7 @@
     }
 
     function ironBtnClass(on) {
-      return 'px-2 py-1 rounded font-bold text-[11px] border ' + (on ? 'bg-emerald-100 text-emerald-700 border-emerald-300' : 'bg-slate-50 text-slate-400 border-slate-200');
+      return 'border ' + (on ? 'bg-emerald-100 text-emerald-700 border-emerald-300' : 'bg-slate-50 text-slate-400 border-slate-200');
     }
     function ironBtnLabel(on) { return on ? '&#10003; Setrika' : 'Setrika'; }
 
@@ -4556,8 +4611,65 @@
       p.iron = !productIsIron(p);
       persistAll();
       var b = document.getElementById('iron-btn-' + prodId);
-      if (b) { b.className = ironBtnClass(p.iron); b.innerHTML = ironBtnLabel(p.iron); }
+      if (b) { b.className = 'pm-act ' + ironBtnClass(p.iron); b.innerHTML = ironBtnLabel(p.iron); }
       showToast(p.iron ? p.name + ': masuk Setrika Hari Ini' : p.name + ': tidak masuk Setrika Hari Ini');
+    }
+
+    // Buka/tutup form edit produk (hanya satu form terbuka pada satu waktu)
+    function toggleProductEdit(prodId) {
+      if (ownerOnly()) return;
+      var box = document.getElementById('pm-edit-' + prodId);
+      if (!box) return;
+      var willOpen = !box.classList.contains('open');
+      var all = document.querySelectorAll('.pm-edit.open');
+      for (var i = 0; i < all.length; i++) { all[i].classList.remove('open'); if (all[i].parentNode) all[i].parentNode.classList.remove('pm-editing'); }
+      if (willOpen) {
+        box.classList.add('open');
+        box.parentNode.classList.add('pm-editing');
+        var inp = document.getElementById('pm-e-name-' + prodId);
+        if (inp && inp.focus) { try { inp.focus(); } catch (e) {} }
+      }
+    }
+
+    // Simpan perubahan nama / harga / kategori produk. Order lama tidak berubah (harga sudah tersimpan di tiap item order).
+    function saveProductEdit(prodId) {
+      if (ownerOnly()) return;
+      var p = state.products.find(function (x) { return x.id === prodId; });
+      if (!p) { showToast('Produk tidak ditemukan'); return; }
+      var name = document.getElementById('pm-e-name-' + prodId).value.trim();
+      var price = parseInt(document.getElementById('pm-e-price-' + prodId).value, 10) || 0;
+      var cat = document.getElementById('pm-e-cat-' + prodId).value;
+      if (!name || price <= 0) { showToast('Isi nama dan harga produk'); return; }
+      p.name = name;
+      p.price = price;
+      if (cat !== p.cat) {
+        p.cat = cat;
+        p.unit = cat === 'SATUAN' ? 'Pcs' : (cat === 'M2' ? 'M2' : 'Kg');
+      }
+      persistAll();
+      renderProducts();
+      var set = function (id, fn) { var el = document.getElementById(id); if (el) fn(el); };
+      set('pm-name-' + prodId, function (el) { el.textContent = p.name; });
+      set('pm-price-' + prodId, function (el) { el.textContent = formatRp(p.price); });
+      set('pm-cat-' + prodId, function (el) { el.textContent = p.cat; });
+      set('pm-unit-' + prodId, function (el) { el.textContent = 'per ' + p.unit; });
+      set('pm-row-' + prodId, function (el) { el.setAttribute('data-name', String(p.name).toLowerCase()); });
+      toggleProductEdit(prodId);
+      showToast('Produk diperbarui');
+    }
+
+    // Filter daftar di Kelola Produk
+    function filterProductManage() {
+      var q = (document.getElementById('pm-search').value || '').trim().toLowerCase();
+      var rows = document.querySelectorAll('#pm-list .pm-item');
+      var shown = 0;
+      for (var i = 0; i < rows.length; i++) {
+        var ok = !q || (rows[i].getAttribute('data-name') || '').indexOf(q) > -1;
+        rows[i].style.display = ok ? '' : 'none';
+        if (ok) shown++;
+      }
+      var c = document.getElementById('pm-count'); if (c) c.textContent = shown + ' produk';
+      var n = document.getElementById('pm-none'); if (n) n.style.display = (shown === 0 && rows.length) ? '' : 'none';
     }
 
     function addNewProduct() {
@@ -4848,7 +4960,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v110';
+    var APP_VERSION = 'Q.v111';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
