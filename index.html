@@ -1243,6 +1243,7 @@
       <div id="stats-sum" class="shrink-0"></div>
       <div id="hm-bar" class="shrink-0"></div>
       <div id="hm-box" class="shrink-0"></div>
+      <div id="hm-kg" class="shrink-0"></div>
       <div id="stats-total" class="shrink-0"></div>
     </div>
   </div>
@@ -3262,7 +3263,7 @@
     }
 
     // ===== HEATMAP PENGHASILAN =====
-    var HM = { chart: 'bar', view: 'day', mode: 'om', sel: '', y: new Date().getFullYear(), m: new Date().getMonth() };
+    var HM = { chart: 'bar', show: 'om', view: 'day', mode: 'om', sel: '', y: new Date().getFullYear(), m: new Date().getMonth() };
     var HM_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
     function hmSums(mode) {
@@ -3378,11 +3379,27 @@
       el.innerHTML = '<div class="p-3 rounded-xl border border-slate-200 space-y-2"><div class="font-bold text-[color:var(--pd)]">Heatmap Penghasilan</div><div class="flex gap-1.5">' + tabs + '</div>' + nav + head +
         '<div class="grid gap-1" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">' + grid + '</div>' + detail +
         '<div class="flex justify-between font-bold"><span>Total ' + (HM.mode === 'om' ? 'Omset ' : 'Pemasukan ') + title + '</span><span class="text-[color:var(--pd)]">' + formatRp(total) + '</span></div></div>';
+      var kgBox = document.getElementById('hm-kg');
+      if (kgBox) kgBox.innerHTML = '';
       renderHmBar(cells, max, title);
     }
 
     // Grafik batang: memakai data, mode, periode & pilihan yang sama dengan heatmap
+    // Pilihan Omset / Berat (Kg) di atas grafik
+    function hmMetricToggle() {
+      return '<div class="flex gap-1 p-0.5 rounded-lg bg-slate-100">' + [['om', 'Omset'], ['kg', 'Berat (Kg)']].map(function (t) {
+        return '<button type="button" onclick="hmSet({show:\'' + t[0] + '\'})" class="flex-1 py-1.5 rounded-md text-[12px] font-bold ' + (HM.show === t[0] ? 'bg-[color:var(--p)] text-white' : 'text-slate-600') + '">' + t[1] + '</button>';
+      }).join('') + '</div>';
+    }
+
+    function hmChartToggle() {
+      return '<div class="flex gap-1 p-0.5 rounded-lg bg-slate-100 shrink-0">' + [['bar', 'Batang'], ['line', 'Garis']].map(function (t) {
+        return '<button type="button" onclick="hmSet({chart:\'' + t[0] + '\'})" class="px-3 py-1 rounded-md text-[11px] font-bold ' + (HM.chart === t[0] ? 'bg-[color:var(--p)] text-white' : 'text-slate-600') + '">' + t[1] + '</button>';
+      }).join('') + '</div>';
+    }
+
     function renderHmBar(cells, max, title) {
+      if (HM.show === 'kg') { renderHmKg(); return; }
       var bx = document.getElementById('hm-bar');
       if (!bx) return;
       var list = cells.filter(function (c) { return c; }), n = list.length;
@@ -3472,7 +3489,7 @@
       var toggle = '<div class="flex gap-1 p-0.5 rounded-lg bg-slate-100 shrink-0">' + [['bar', 'Batang'], ['line', 'Garis']].map(function (t) {
         return '<button type="button" onclick="hmSet({chart:\'' + t[0] + '\'})" class="px-3 py-1 rounded-md text-[11px] font-bold ' + (HM.chart === t[0] ? 'bg-[color:var(--p)] text-white' : 'text-slate-600') + '">' + t[1] + '</button>';
       }).join('') + '</div>';
-      bx.innerHTML = '<div class="p-3 rounded-xl border border-slate-200 bg-white space-y-2">' +
+      bx.innerHTML = '<div class="p-3 rounded-xl border border-slate-200 bg-white space-y-2">' + hmMetricToggle() +
         '<div class="flex items-center justify-between gap-2"><div class="text-[11px] text-slate-500">' + modeLbl + ' &bull; ' + esc(title) + '</div>' + toggle + '</div>' +
         '<div class="flex items-center justify-between gap-2"><div class="font-bold text-[20px] text-slate-900">' + formatRp(total) + '</div>' + trend + '</div>' +
         '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block">' + svg + '</svg>' +
@@ -3480,6 +3497,147 @@
         '<div class="grid grid-cols-2 gap-2">' +
           stat('Rata-rata per ' + unit, formatRp(avg)) +
           (sel ? stat(esc(sel.t), formatRp(sel.v)) : stat(best ? 'Tertinggi: ' + esc(best.t) : 'Tertinggi', best ? formatRp(best.v) : '-')) +
+        '</div></div>';
+    }
+
+    // ===== GRAFIK BERAT CUCIAN (Kg) =====
+    // Cara hitung SAMA dengan "KG Hari ini" di Kas Hari Ini: semua item satuan Kg dijumlah per tanggal order dibuat
+    function hmSumsKg() {
+      var d = {};
+      state.orders.forEach(function (o) {
+        if ((o.branch || state.meta.activeBranch) !== state.meta.activeBranch) return;
+        var k = String(o.createdAt || '').slice(0, 10);
+        if (k.length !== 10) return;
+        (o.items || []).forEach(function (it) {
+          if (String(it.unit || '').trim().toLowerCase() === 'kg') d[k] = (d[k] || 0) + (Number(it.qty) || 0);
+        });
+      });
+      return d;
+    }
+
+    function kgFmt(v) { return formatQty(trunc2(v)); }
+    function kgShort(v) { return String(Math.round(v * 10) / 10).replace('.', ','); }
+
+    function renderHmKg() {
+      var bx = document.getElementById('hm-bar');
+      if (!bx) return;
+      var map = hmSumsKg(), p2 = function (n) { return ('0' + n).slice(-2); };
+      var today = getLocalDateStr(new Date());
+      var list = [], title = '';
+      if (HM.view === 'day') {
+        var days = new Date(HM.y, HM.m + 1, 0).getDate();
+        title = HM_MON[HM.m] + ' ' + HM.y;
+        for (var d = 1; d <= days; d++) {
+          var key = HM.y + '-' + p2(HM.m + 1) + '-' + p2(d);
+          list.push({ k: key, l: String(d), t: d + ' ' + HM_MON[HM.m] + ' ' + HM.y, v: map[key] || 0 });
+        }
+      } else if (HM.view === 'month') {
+        title = 'Tahun ' + HM.y;
+        for (var m = 0; m < 12; m++) {
+          var mk = HM.y + '-' + p2(m + 1);
+          list.push({ k: mk, l: HM_MON[m], t: HM_MON[m] + ' ' + HM.y, v: hmVal(map, mk) });
+        }
+      } else {
+        title = 'Per Tahun';
+        var yrs = Object.keys(map).map(function (k) { return Number(k.slice(0, 4)); }), cy = new Date().getFullYear();
+        for (var y0 = Math.min.apply(null, yrs.concat([cy - 2])); y0 <= cy; y0++) {
+          list.push({ k: String(y0), l: String(y0), t: 'Tahun ' + y0, v: hmVal(map, String(y0)) });
+        }
+      }
+      var n = list.length, unit = HM.view === 'day' ? 'hari' : HM.view === 'month' ? 'bulan' : 'tahun';
+      var total = 0, elapsed = 0, best = null;
+      list.forEach(function (c) {
+        total += c.v;
+        if (c.k <= today.slice(0, c.k.length)) elapsed++;
+        if (c.v > 0 && (!best || c.v > best.v)) best = c;
+      });
+      var avg = elapsed ? total / elapsed : 0;
+
+      var trend = '';
+      if (HM.view !== 'year' && elapsed) {
+        var prefix, cut = '99';
+        if (HM.view === 'day') {
+          var pm = new Date(HM.y, HM.m - 1, 1);
+          prefix = pm.getFullYear() + '-' + p2(pm.getMonth() + 1);
+          if (today.slice(0, 7) === list[0].k.slice(0, 7)) cut = today.slice(8);
+        } else {
+          prefix = String(HM.y - 1);
+          if (today.slice(0, 4) === String(HM.y)) cut = today.slice(5);
+        }
+        var prev = 0;
+        Object.keys(map).forEach(function (k) {
+          if (k.indexOf(prefix + '-') === 0 && k.slice(prefix.length + 1) <= cut) prev += map[k];
+        });
+        if (prev > 0) {
+          var pct = Math.round((total - prev) / prev * 100), up = pct >= 0;
+          trend = '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ' + (up ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700') + '">' +
+            (up ? '&#9650; ' : '&#9660; ') + Math.abs(pct) + '% vs ' + (HM.view === 'day' ? 'bulan' : 'tahun') + ' lalu</span>';
+        }
+      }
+
+      var rawMax = best ? best.v : 20, raw = rawMax / 4, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+      var step = [1, 2, 2.5, 5, 10].filter(function (s) { return s * mag >= raw; })[0] * mag;
+      var ticks = Math.max(1, Math.ceil(rawMax / step)), top = step * ticks;
+
+      var W = 320, H = 190, L = 34, R = 4, T = 30, B = 20, ph = H - T - B, slot = (W - L - R) / n;
+      var bw = Math.min(28, slot * 0.66);
+      var yy = function (v) { return T + ph - v / top * ph; };
+      var svg = '<defs><linearGradient id="kgg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--p)"/><stop offset="1" style="stop-color:var(--pa)"/></linearGradient></defs>';
+      for (var t = 0; t <= ticks; t++) {
+        var gy = yy(step * t);
+        svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + gy + '" y2="' + gy + '" stroke="' + (t ? '#eef2f7' : '#cbd5e1') + '"/>' +
+          '<text x="' + (L - 5) + '" y="' + (gy + 3) + '" text-anchor="end" font-size="8.5" fill="#94a3b8">' + kgShort(step * t) + '</text>';
+      }
+      var sel = null;
+      // Label berat di tiap tanggal: miring ke atas bila tanggalnya banyak
+      var kgLbl = function (px, py, v) {
+        if (n <= 12) return '<text x="' + px + '" y="' + py + '" text-anchor="middle" font-size="8.5" font-weight="600" fill="#475569">' + kgShort(v) + '</text>';
+        return '<text transform="translate(' + (px + 2.7) + ' ' + py + ') rotate(-90)" x="0" y="0" font-size="7.5" font-weight="600" fill="#475569">' + kgShort(v) + '</text>';
+      };
+      list.forEach(function (c, i) {
+        var cx = L + slot * i + slot / 2, x = cx - bw / 2, isSel = c.k === HM.sel, isToday = c.k === today.slice(0, c.k.length);
+        if (isSel) { sel = c; svg += '<rect x="' + (L + slot * i) + '" y="' + T + '" width="' + slot + '" height="' + ph + '" fill="#0f172a" opacity="0.06"/>'; }
+        if (c.v > 0 && HM.chart !== 'line') {
+          var h = Math.max(2, c.v / top * ph), r = Math.min(3, bw / 2, h), by = T + ph - h;
+          svg += '<path d="M' + x + ' ' + (T + ph) + 'V' + (by + r) + 'Q' + x + ' ' + by + ' ' + (x + r) + ' ' + by + 'H' + (x + bw - r) + 'Q' + (x + bw) + ' ' + by + ' ' + (x + bw) + ' ' + (by + r) + 'V' + (T + ph) + 'Z" ' +
+            (isSel || isToday ? 'style="fill:var(--pdd)"' : 'fill="url(#kgg)"') + '/>';
+          svg += kgLbl(cx, by - 3, c.v);
+        }
+        if (true) { // semua tanggal ditampilkan
+          svg += '<text x="' + cx + '" y="' + (H - 6) + '" text-anchor="middle" font-size="' + (n > 20 ? 6.5 : 8.5) + '" fill="' + (isToday ? '#0f172a' : '#64748b') + '"' + (isToday || isSel ? ' font-weight="700"' : '') + '>' + c.l + '</text>';
+        }
+      });
+      if (HM.chart === 'line' && elapsed) {
+        var X = function (i) { return L + slot * i + slot / 2; }, last = 0;
+        list.forEach(function (c, i) { if (c.k <= today.slice(0, c.k.length) || c.v > 0) last = i; });
+        var pts = list.slice(0, last + 1).map(function (c, i) { return X(i) + ' ' + yy(c.v); }).join(' L');
+        svg += '<path d="M' + pts + ' L' + X(last) + ' ' + (T + ph) + ' L' + X(0) + ' ' + (T + ph) + 'Z" style="fill:var(--p)" opacity="0.13"/>' +
+          '<path d="M' + pts + '" fill="none" style="stroke:var(--p)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+        list.slice(0, last + 1).forEach(function (c, i) {
+          var on = c.k === HM.sel || c.k === today.slice(0, c.k.length);
+          svg += '<circle cx="' + X(i) + '" cy="' + yy(c.v) + '" r="' + (on ? 4 : n > 20 ? 1.8 : 3) + '" style="stroke:var(--p);fill:' + (on ? 'var(--pdd)' : '#ffffff') + '" stroke-width="1.5"/>';
+          if (c.v > 0) svg += kgLbl(X(i), yy(c.v) - 6, c.v);
+        });
+      }
+      if (avg > 0) svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy(avg) + '" y2="' + yy(avg) + '" stroke="#f59e0b" stroke-width="1.3" stroke-dasharray="4 3"/>';
+      list.forEach(function (c, i) {
+        svg += '<rect onclick="hmPick(\'' + c.k + '\')" x="' + (L + slot * i) + '" y="0" width="' + slot + '" height="' + H + '" fill="transparent" style="cursor:pointer"/>';
+      });
+
+      var stat = function (label, value) {
+        return '<div class="p-2 rounded-lg bg-slate-50"><div class="text-[10px] text-slate-500">' + label + '</div><div class="font-bold text-[12.5px] text-slate-900">' + value + '</div></div>';
+      };
+      bx.innerHTML = '<div class="p-3 rounded-xl border border-slate-200 bg-white space-y-2">' +
+        hmMetricToggle() +
+        '<div class="flex items-center justify-between gap-2"><div class="text-[11px] text-slate-500">Berat Cucian (Kg) &bull; ' + esc(title) + '</div>' + hmChartToggle() + '</div>' +
+        '<div class="flex items-center justify-between gap-2"><div class="font-bold text-[20px] text-slate-900">' + kgFmt(total) + ' Kg</div>' + trend + '</div>' +
+        '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block">' + svg + '</svg>' +
+        '<div class="text-[10px] text-slate-500 text-center"><span style="color:#f59e0b;font-weight:700">- - -</span> rata-rata per ' + unit + '</div>' +
+        (sel ? '<div class="p-2 rounded-lg bg-slate-50 border border-slate-200 text-center">' + esc(sel.t) + '<div>Berat : <b>' + kgFmt(sel.v) + ' Kg</b></div></div>'
+             : '<div class="text-center text-slate-400 text-[11px]">Tekan tanggal untuk melihat berat persisnya</div>') +
+        '<div class="grid grid-cols-2 gap-2">' +
+          stat('Rata-rata per ' + unit, kgFmt(avg) + ' Kg') +
+          stat(best ? 'Tertinggi: ' + esc(best.t) : 'Tertinggi', best ? kgFmt(best.v) + ' Kg' : '-') +
         '</div></div>';
     }
 
@@ -4012,6 +4170,8 @@
       var proses = state.orders.filter(function (o) { return o.status === 'Proses'; }).length;
       var selesai = state.orders.filter(function (o) { return o.status === 'Selesai'; }).length;
       var ambil = state.orders.filter(function (o) { return o.status === 'Ambil'; }).length;
+      var kgMap = hmSumsKg(), kgBulan = 0, kgAll = 0;
+      Object.keys(kgMap).forEach(function (k) { kgAll += kgMap[k]; if (k.slice(0, 7) === monthKey) kgBulan += kgMap[k]; });
       var el = document.getElementById('stats-sum');
       if (!el) return;
       el.innerHTML = '<div class="space-y-2.5">' +
@@ -4020,6 +4180,7 @@
           '<div class="p-2 rounded-xl bg-emerald-50"><div class="text-[10px] text-slate-500 leading-tight">Sudah Lunas ' + monthLbl + '</div><div class="font-bold text-[12px] text-emerald-700">' + formatRp(lunas) + '</div></div>' +
           '<div onclick="openBelumLunasModal()" class="p-2 rounded-xl bg-rose-50 cursor-pointer" style="border:1px solid #fecaca"><div class="text-[10px] leading-tight" style="color:#dc2626">Belum Lunas (' + belumCnt + ')</div><div class="font-bold text-[12px]" style="color:#dc2626">' + formatRp(belumAll) + '</div></div>' +
         '</div>' +
+        '<div class="p-2 rounded-xl bg-sky-50"><div class="text-[10px] text-slate-500 leading-tight">Berat Cucian ' + monthLbl + '</div><div class="font-bold text-[12px] text-sky-700">' + kgFmt(kgBulan) + ' Kg</div></div>' +
         '<div class="grid grid-cols-3 gap-2.5 text-center">' +
           '<div class="p-2 rounded-xl bg-[#f1f5f9]"><div class="text-slate-500">Proses</div><div class="font-bold text-sm text-[color:var(--p)]">' + proses + '</div></div>' +
           '<div class="p-2 rounded-xl bg-emerald-50"><div class="text-slate-500">Selesai</div><div class="font-bold text-sm text-emerald-700">' + selesai + '</div></div>' +
@@ -4032,12 +4193,14 @@
         '<div class="grid grid-cols-2 gap-2.5">' +
           '<div class="p-2 rounded-xl bg-[color:var(--t1)]"><div class="text-[10.5px] text-slate-500">Total Omzet Order</div><div class="font-bold text-[13px] text-[color:var(--pd)]">' + formatRp(omzetAll) + '</div></div>' +
           '<div class="p-2 rounded-xl bg-emerald-50"><div class="text-[10.5px] text-slate-500">Total Sudah Lunas</div><div class="font-bold text-[13px] text-emerald-700">' + formatRp(lunasAll) + '</div></div>' +
+          '<div class="p-2 rounded-xl bg-sky-50 col-span-2"><div class="text-[10.5px] text-slate-500">Total Berat Cucian</div><div class="font-bold text-[13px] text-sky-700">' + kgFmt(kgAll) + ' Kg</div></div>' +
         '</div></div>';
     }
 
     function openStatsScreen() {
       if (ownerOnly()) return;
       HM.chart = 'bar'; // tampilan utama selalu batang
+      HM.show = 'om'; // tampilan utama selalu grafik omset
       renderStatsSummary();
       document.getElementById('stats-screen').classList.add('open');
       renderHeatmap();
@@ -5072,7 +5235,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v121';
+    var APP_VERSION = 'Q.v123';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i, ev) {
