@@ -2583,6 +2583,21 @@
       );
     }
 
+    // Order prioritas (belum diambil) diurutkan paling atas; urutan lain tetap (stabil)
+    function isPrioTop(o) { return !!(o && o.priority && o.status !== 'Ambil'); }
+    function sortPrioFirst(list, getOrder) {
+      return list.map(function (e, n) { return { e: e, n: n }; }).sort(function (a, b) {
+        return ((isPrioTop(getOrder(b.e)) ? 1 : 0) - (isPrioTop(getOrder(a.e)) ? 1 : 0)) || (a.n - b.n);
+      }).map(function (x) { return x.e; });
+    }
+    function prioBadgeHtml(o, cls) {
+      return o && o.priority ? '<span class="' + (cls || 'est-badge') + ' bg-purple-100 text-purple-800 font-extrabold">PRIORITAS</span>' : '';
+    }
+    function prioNoteHtml(o) {
+      var n = o && o.priority ? String(o.notes || '').trim() : '';
+      return n ? '<div class="rounded-xl bg-purple-50 border border-purple-200 px-3 py-2 text-[12px] text-purple-900 break-words"><span class="font-bold">Catatan:</span> ' + esc(n) + '</div>' : '';
+    }
+
     function getMatchingEstimasiOrders(targetDate, filterKey) {
       var activeBranch = state.meta.activeBranch || 'Queen Laundry';
       var out = [];
@@ -2604,7 +2619,7 @@
           out.push({ order: o, index: idx });
         }
       });
-      return out;
+      return sortPrioFirst(out, function (e) { return e.order; });
     }
 
     function mapOrderStageBadge(statusStr) {
@@ -2715,10 +2730,12 @@
                   '</div>' +
                 '</div>' +
                 '<div class="mt-2.5 flex items-center gap-1.5 flex-wrap">' +
+                  prioBadgeHtml(o) +
                   '<span class="est-badge ' + payBadgeClass + '">' + esc(payBadgeText) + '</span>' +
                   '<span class="est-badge ' + stageBadgeClass + '">' + esc(stageBadgeText) + '</span>' +
                   '<span class="est-badge bg-amber-100 text-amber-900">' + esc(channelText) + '</span>' +
                 '</div>' +
+                (prioNoteHtml(o) ? '<div class="mt-2.5">' + prioNoteHtml(o) + '</div>' : '') +
               '</div>';
             }).join('') +
           '</div>'
@@ -3100,6 +3117,9 @@
       var rows = state.orders.filter(function (o) {
         return (o.branch || active) === active && String(o.createdAt || '').slice(0, 10) === today;
       }).sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
+      var ohNo = {};
+      rows.forEach(function (o, i) { ohNo[o.id] = rows.length - i; });
+      rows = sortPrioFirst(rows, function (o) { return o; });
       var html = rows.length
         ? '<div class="oh-wrap">' +
           '<div class="oh-count"><span class="oh-count-num">' + rows.length + '</span> order masuk hari ini' + (rows.some(function (o) { return o.wet; }) ? ' &bull; <b style="color:#0369a1">' + rows.filter(function (o) { return o.wet; }).length + ' belum ditimbang</b>' : '') + '</div>' +
@@ -3112,16 +3132,21 @@
                 '<div class="shrink-0 font-bold text-slate-900">' + (it.wet ? 'Menyusul' : formatRp(sub)) + '</div></div>';
             }).join('') || '<div class="text-slate-400">-</div>';
             var est = o.estimatedFinishDate ? formatIronDateLabel(o.estimatedFinishDate) : (o.estimation || '-');
-            return '<div class="oh-card">' +
+            var ohPrio = !!o.priority;
+            return '<div class="oh-card"' + (ohPrio ? ' style="box-shadow:0 0 0 2px #d8b4fe, 0 6px 18px rgb(142 75 150 / .18)"' : '') + '>' +
               '<div class="flex items-center gap-2.5" style="cursor:pointer" onclick="openDetailFromModal(' + state.orders.indexOf(o) + ', openOrderHariIniModal)">' +
-                '<span class="oh-no">' + (rows.length - rowIdx) + '</span>' +
+                '<span class="oh-no">' + ohNo[o.id] + '</span>' +
                 '<div class="oh-name break-words">' + esc(o.customer || 'Pelanggan') + wetTag(o) + '</div>' +
+                (ohPrio ? '<span class="shrink-0 text-[10.5px] font-extrabold px-2.5 py-1 rounded-full bg-purple-100 text-purple-800" style="margin-left:auto">PRIORITAS</span>' : '') +
               '</div>' +
               '<div class="oh-dates">' +
                 '<div class="oh-chip"><div class="oh-lbl">Tanggal Masuk</div>' + esc(String(o.createdAt || '').slice(0, 16)) + '</div>' +
                 '<div class="oh-chip"><div class="oh-lbl">Estimasi Selesai</div>' + esc(est) + '</div>' +
               '</div>' +
               '<div class="oh-prod"><div class="oh-lbl">Produk</div>' + items + '</div>' +
+              (ohPrio && String(o.notes || '').trim()
+                ? '<div class="rounded-xl bg-purple-50 border border-purple-200 px-3 py-2 text-[12.5px] text-purple-900 break-words"><span class="font-bold">Catatan:</span> ' + esc(String(o.notes).trim()) + '</div>'
+                : '') +
               '<div class="oh-total"><span>Total</span><span>' + (o.wet ? 'Menyusul' : formatRp(orderTotal(o))) + '</span></div>' +
             '</div>';
           }).join('') + '</div></div>'
@@ -3926,11 +3951,12 @@
         var its = (o.items || []).filter(isIronItem);
         if (its.length) rows.push({ o: o, its: its });
       });
+      rows = sortPrioFirst(rows, function (r) { return r.o; });
       var html = rows.map(function (r) {
         var lines = r.its.map(function (it) {
           return '<div class="text-slate-600">' + esc(it.name) + ' &bull; ' + formatQty(trunc2(it.qty)) + ' ' + esc(it.unit || '') + '</div>';
         }).join('');
-        return '<div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border border-slate-200"><div class="min-w-0"><div class="font-bold text-slate-900 break-words">' + esc(r.o.customer) + wetTag(r.o) + '</div><div class="text-[11px] text-slate-400">' + esc(r.o.id) + ' &bull; ' + esc(r.o.estimation || '') + ' &bull; Ambil: ' + esc(formatIronDateLabel(r.o.estimatedFinishDate)) + '</div>' + lines + '</div>' +
+        return '<div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border border-slate-200"><div class="min-w-0"><div class="font-bold text-slate-900 break-words">' + esc(r.o.customer) + wetTag(r.o) + (r.o.priority ? ' <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 align-middle">PRIORITAS</span>' : '') + '</div><div class="text-[11px] text-slate-400">' + esc(r.o.id) + ' &bull; ' + esc(r.o.estimation || '') + ' &bull; Ambil: ' + esc(formatIronDateLabel(r.o.estimatedFinishDate)) + '</div>' + lines + (prioNoteHtml(r.o) ? '<div class="mt-1.5">' + prioNoteHtml(r.o) + '</div>' : '') + '</div>' +
           '<button type="button" onclick="confirmIronHide(\'' + esc(r.o.id) + '\')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-bold border border-rose-200">Hapus</button></div>';
       }).join('') || '<div class="text-center text-slate-500 py-6">Belum ada setrikaan yang jatuh tempo pada tanggal ini</div>';
       var btnCls = 'px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50';
@@ -4430,7 +4456,7 @@
     function openMenuModal(menu) {
       if (isStaff() && ['produk', 'pengeluaran', 'pengaturan', 'mutasi', 'pembukuan'].indexOf(menu) > -1) { ownerOnly(); return; }
       if (menu === 'produk') {
-        var prodRows = state.products.map(function (p) {
+        var prodRows = sortProductsAZ(state.products).map(function (p) {
           var id = esc(p.id);
           return '<div class="pm-item" id="pm-row-' + id + '" data-name="' + esc(String(p.name).toLowerCase()) + '">' +
             '<div class="pm-main">' +
@@ -4890,6 +4916,13 @@
       renderProducts();
     }
 
+    // Urutan abjad (A-Z) untuk daftar produk, tanpa mengubah urutan data asli. Angka diurutkan wajar (Exp 3 < Exp 10).
+    function sortProductsAZ(list) {
+      return list.slice().sort(function (a, b) {
+        return String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base', numeric: true });
+      });
+    }
+
     function renderProducts() {
       ['KILOAN', 'SATUAN', 'M2', 'FAV'].forEach(function (c) {
         var btn = document.getElementById('cat-' + c);
@@ -4906,6 +4939,7 @@
         return matchCat && matchSearch;
       });
 
+      filtered = sortProductsAZ(filtered);
       filtered = filtered.filter(function (p) { return p.pinned; }).concat(filtered.filter(function (p) { return !p.pinned; }));
       var limit = (q || state.trx.showAll) ? filtered.length : Math.min(filtered.length, 36);
       var shown = filtered.slice(0, limit);
@@ -4960,7 +4994,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v111';
+    var APP_VERSION = 'Q.v115';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i) {
@@ -6008,6 +6042,9 @@
               '<div class="min-w-0 pr-2 space-y-0.5">' + summaryItems + '</div>' +
               '<button type="button" onclick="openDetailScreenByIndex(' + idx + ')" class="text-[11px] font-bold text-[color:var(--pd)] shrink-0">Detail &rarr;</button>' +
             '</div>' +
+            (o.priority && String(o.notes || '').trim()
+              ? '<div class="rounded-lg bg-purple-50 border border-purple-200 px-2.5 py-1.5 text-[12px] text-purple-900 break-words"><span class="font-bold">Catatan:</span> ' + esc(String(o.notes).trim()) + '</div>'
+              : '') +
           '</div>';
         }).join('');
       };
