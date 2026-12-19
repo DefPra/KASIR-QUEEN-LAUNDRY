@@ -2180,6 +2180,16 @@
       return Math.floor(Number(((Number(n) || 0) * 100).toFixed(6))) / 100;
     }
 
+    // Tampilan satuan: M2 -> m² (hanya tampilan, data tetap 'M2')
+    function unitLbl(u) {
+      return String(u == null ? '' : u).trim().toLowerCase() === 'm2' ? 'm\u00B2' : (u || '');
+    }
+
+    // Satuan untuk printer thermal (ASCII saja): M2 -> m2
+    function unitPrint(u) {
+      return String(u == null ? '' : u).trim().toLowerCase() === 'm2' ? 'm2' : (u || '');
+    }
+
     function formatQty(q) {
       var n = Number(q) || 0;
       return Number.isInteger(n) ? String(n) : String(n).replace('.', ',');
@@ -3387,7 +3397,7 @@
               var sub = it.subtotal !== undefined ? Number(it.subtotal) : (Number(it.price) || 0) * (Number(it.qty) || 0);
               return '<div class="flex items-start justify-between gap-2">' +
                 '<div class="min-w-0 break-words font-bold text-slate-900">' + esc(it.name) +
-                  '<div class="text-[11.5px] font-normal text-slate-500">(' + formatRp(it.price) + ') x ' + formatQty(it.qty) + ' ' + esc(it.unit || '') + '</div>' + (it.wet ? '<div style="font-size:11.5px;font-weight:700;color:#0369a1">Basah - belum ditimbang</div>' : '') + '</div>' +
+                  '<div class="text-[11.5px] font-normal text-slate-500">(' + formatRp(it.price) + ') x ' + formatQty(it.qty) + ' ' + esc(unitLbl(it.unit)) + '</div>' + (it.wet ? '<div style="font-size:11.5px;font-weight:700;color:#0369a1">Basah - belum ditimbang</div>' : '') + '</div>' +
                 '<div class="shrink-0 font-bold text-slate-900">' + (it.wet ? 'Menyusul' : formatRp(sub)) + '</div></div>';
             }).join('') || '<div class="text-slate-400">-</div>';
             var est = o.estimatedFinishDate ? formatIronDateLabel(o.estimatedFinishDate) : (o.estimation || '-');
@@ -4370,7 +4380,7 @@
       rows = sortPrioFirst(rows, function (r) { return r.o; });
       var html = rows.map(function (r) {
         var lines = r.its.map(function (it) {
-          return '<div class="text-slate-600">' + esc(it.name) + ' &bull; ' + formatQty(trunc2(it.qty)) + ' ' + esc(it.unit || '') + '</div>';
+          return '<div class="text-slate-600">' + esc(it.name) + ' &bull; ' + formatQty(trunc2(it.qty)) + ' ' + esc(unitLbl(it.unit)) + '</div>';
         }).join('');
         return '<div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border border-slate-200"><div class="min-w-0"><div class="font-bold text-slate-900 break-words">' + esc(r.o.customer) + wetTag(r.o) + (r.o.priority ? ' <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 align-middle">PRIORITAS</span>' : '') + '</div><div class="text-[11px] text-slate-400">' + esc(r.o.id) + ' &bull; ' + esc(r.o.estimation || '') + ' &bull; Ambil: ' + esc(formatIronDateLabel(r.o.estimatedFinishDate)) + '</div>' + lines + (prioNoteHtml(r.o) ? '<div class="mt-1.5">' + prioNoteHtml(r.o) + '</div>' : '') + '</div>' +
           '<button type="button" onclick="confirmIronHide(\'' + esc(r.o.id) + '\')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-bold border border-rose-200">Hapus</button></div>';
@@ -5482,7 +5492,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v124';
+    var APP_VERSION = 'Q.v127';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i, ev) {
@@ -5726,21 +5736,36 @@
     function openQtyModal(prodIndex) {
       var prod = state.products[prodIndex];
       if (!prod) return;
+      var isM2 = isM2Product(prod);
+      var qtyBlock = isM2 ?
+        ('<div class=\"grid grid-cols-3 gap-2\">' +
+          '<div><label class=\"font-semibold block mb-1\">Panjang (cm)</label>' +
+          '<input type=\"tel\" id=\"inp-m2-p\" placeholder=\"0\" oninput=\"updateQtyPreview(' + prodIndex + ')\" class=\"w-full px-3 py-2 rounded-xl border border-slate-300 text-base font-bold\" /></div>' +
+          '<div><label class=\"font-semibold block mb-1\">Lebar (cm)</label>' +
+          '<input type=\"tel\" id=\"inp-m2-l\" placeholder=\"0\" oninput=\"updateQtyPreview(' + prodIndex + ')\" class=\"w-full px-3 py-2 rounded-xl border border-slate-300 text-base font-bold\" /></div>' +
+          '<div><label class=\"font-semibold block mb-1\">Jumlah</label>' +
+          '<input type=\"tel\" id=\"inp-m2-n\" value=\"1\" placeholder=\"1\" oninput=\"updateQtyPreview(' + prodIndex + ')\" class=\"w-full px-3 py-2 rounded-xl border border-slate-300 text-base font-bold\" /></div>' +
+        '</div>' +
+        '<div class=\"p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center\">' +
+          '<span class=\"text-slate-600\">Luas total</span>' +
+          '<span id=\"m2-luas-preview\" class=\"font-bold text-sm\">0 m&sup2;</span>' +
+        '</div>') : null;
       openModal(prod.name,
         '<div class="space-y-3 text-xs">' +
           '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">' +
             '<span class="text-slate-600">Harga / ' + esc(prod.unit) + '</span>' +
             '<span class="font-bold text-[color:var(--pd)] text-sm">' + formatRp(prod.price) + '</span>' +
           '</div>' +
-          '<div>' +
-            '<label class="font-semibold block mb-1">Jumlah / Berat (' + esc(prod.unit) + ')</label>' +
-            '<input type="tel" id="inp-prod-qty" value="" placeholder="0" oninput="updateQtyPreview(' + prodIndex + ')" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-base font-bold" />' +
+          (isM2 ? qtyBlock :
+          ('<div>' +
+            '<label class=\"font-semibold block mb-1\">Jumlah / Berat (' + esc(prod.unit) + ')</label>' +
+            '<input type=\"tel\" id=\"inp-prod-qty\" value=\"\" placeholder=\"0\" oninput=\"updateQtyPreview(' + prodIndex + ')\" class=\"w-full px-3 py-2 rounded-xl border border-slate-300 text-base font-bold\" />' +
           '</div>' +
-          '<div class="grid grid-cols-3 gap-2">' +
-            '<button type="button" onclick="adjustModalQty(0.5,' + prodIndex + ')" class="py-1.5 rounded-lg bg-slate-100 font-bold hover:bg-slate-200">+0.5</button>' +
-            '<button type="button" onclick="adjustModalQty(1,' + prodIndex + ')" class="py-1.5 rounded-lg bg-slate-100 font-bold hover:bg-slate-200">+1</button>' +
-            '<button type="button" onclick="adjustModalQty(5,' + prodIndex + ')" class="py-1.5 rounded-lg bg-slate-100 font-bold hover:bg-slate-200">+5</button>' +
-          '</div>' +
+          '<div class=\"grid grid-cols-3 gap-2\">' +
+            '<button type=\"button\" onclick=\"adjustModalQty(0.5,' + prodIndex + ')\" class=\"py-1.5 rounded-lg bg-slate-100 font-bold hover:bg-slate-200\">+0.5</button>' +
+            '<button type=\"button\" onclick=\"adjustModalQty(1,' + prodIndex + ')\" class=\"py-1.5 rounded-lg bg-slate-100 font-bold hover:bg-slate-200\">+1</button>' +
+            '<button type=\"button\" onclick=\"adjustModalQty(5,' + prodIndex + ')\" class=\"py-1.5 rounded-lg bg-slate-100 font-bold hover:bg-slate-200\">+5</button>' +
+          '</div>')) +
           '<div class="flex justify-between font-semibold px-1">' +
             '<span>Subtotal:</span>' +
             '<span id="qty-sub-preview" class="text-[color:var(--pd)] font-bold">' + formatRp(0) + '</span>' +
@@ -5751,9 +5776,28 @@
         true
       );
       setTimeout(function () {
-        var inp = document.getElementById('inp-prod-qty');
+        var inp = document.getElementById('inp-prod-qty') || document.getElementById('inp-m2-p');
         if (inp) inp.focus();
       }, 50);
+    }
+
+    // ===== Hitungan M2 (panjang x lebar dalam cm) =====
+    function isM2Product(prod) {
+      return !!prod && (String(prod.unit).toLowerCase() === 'm2' || String(prod.cat).toUpperCase() === 'M2');
+    }
+
+    function readM2Inputs() {
+      var pEl = document.getElementById('inp-m2-p');
+      if (!pEl) return null;
+      var lEl = document.getElementById('inp-m2-l');
+      var nEl = document.getElementById('inp-m2-n');
+      function num(el) {
+        var n = parseFloat(String(el ? el.value : '').replace(',', '.'));
+        return (!isNaN(n) && n > 0) ? n : 0;
+      }
+      var p = num(pEl), l = num(lEl), n = num(nEl);
+      var luas = Math.round((p * l / 10000) * n * 10000) / 10000;
+      return { p: p, l: l, n: n, luas: luas };
     }
 
     function adjustModalQty(delta, prodIndex) {
@@ -5769,6 +5813,13 @@
       var prod = state.products[prodIndex];
       var previewEl = document.getElementById('qty-sub-preview');
       if (!prod || !previewEl) return;
+      var m2 = readM2Inputs();
+      if (m2) {
+        var luasEl = document.getElementById('m2-luas-preview');
+        if (luasEl) luasEl.textContent = formatQty(m2.luas) + ' m\u00B2';
+        previewEl.textContent = formatRp(Math.round(m2.luas * prod.price));
+        return;
+      }
       var inp = document.getElementById('inp-prod-qty');
       var q = inp ? parseQty(inp.value) : 0;
       previewEl.textContent = formatRp(q * prod.price);
@@ -5777,6 +5828,25 @@
     function confirmAddToCart(prodIndex) {
       var prod = state.products[prodIndex];
       if (!prod) return;
+      var m2 = readM2Inputs();
+      if (m2) {
+        if (!(m2.p > 0) || !(m2.l > 0) || !(m2.n > 0)) {
+          showToast('Isi panjang, lebar, dan jumlah lebih dari 0');
+          return;
+        }
+        state.trx.cart.push({
+          prodId: prod.id,
+          name: prod.name + ' (' + formatQty(m2.p) + ' x ' + formatQty(m2.l) + ' cm' + (m2.n !== 1 ? ' x' + formatQty(m2.n) : '') + ')',
+          price: prod.price,
+          unit: prod.unit,
+          qty: m2.luas,
+          subtotal: Math.round(prod.price * m2.luas)
+        });
+        renderCartSummary();
+        closeModal();
+        showToast(prod.name + ' (' + formatQty(m2.luas) + ' m\u00B2) ditambahkan');
+        return;
+      }
       var inp = document.getElementById('inp-prod-qty');
       var q = inp ? parseQty(inp.value) : 0;
       if (q <= 0) {
@@ -5944,7 +6014,7 @@
         return '<div class="card-box p-3 flex items-start gap-3">' +
           '<input type="checkbox" ' + (arsip.sel[o.id] ? 'checked ' : '') + 'onchange="arsipToggle(\'' + id + '\', this.checked)" class="w-5 h-5 mt-0.5 shrink-0" />' +
           '<div class="flex-1 min-w-0"><div class="text-[15px] font-bold text-[color:var(--pdd)] break-words" style="cursor:pointer" onclick="openDetailScreenByIndex(' + r.idx + ')">' + esc(o.customer) + wetTag(o) + '</div>' +
-          '<div class="text-[11.5px] text-slate-500"><span class="font-semibold text-[color:var(--pd)]">' + id + '</span> &bull; ' + esc(String(o.createdAt || '').slice(0, 16)) + '</div>' + (o.items || []).map(function (it) { var multi = (o.items || []).length > 1; var sub = it.subtotal !== undefined ? Number(it.subtotal) : (Number(it.price) || 0) * (Number(it.qty) || 0); return '<div class="text-[11.5px] text-slate-600' + (multi ? ' flex justify-between gap-2' : '') + '"><span>' + esc(it.name) + ' (' + formatQty(it.qty) + ' ' + esc(it.unit || '') + ')</span>' + (multi ? '<span class="shrink-0 font-medium">' + formatRp(sub) + '</span>' : '') + '</div>'; }).join('') + '</div>' +
+          '<div class="text-[11.5px] text-slate-500"><span class="font-semibold text-[color:var(--pd)]">' + id + '</span> &bull; ' + esc(String(o.createdAt || '').slice(0, 16)) + '</div>' + (o.items || []).map(function (it) { var multi = (o.items || []).length > 1; var sub = it.subtotal !== undefined ? Number(it.subtotal) : (Number(it.price) || 0) * (Number(it.qty) || 0); return '<div class="text-[11.5px] text-slate-600' + (multi ? ' flex justify-between gap-2' : '') + '"><span>' + esc(it.name) + ' (' + formatQty(it.qty) + ' ' + esc(unitLbl(it.unit)) + ')</span>' + (multi ? '<span class="shrink-0 font-medium">' + formatRp(sub) + '</span>' : '') + '</div>'; }).join('') + '</div>' +
           '<div class="text-right shrink-0"><div class="text-[13px] font-semibold">' + formatRp(o.total) + '</div>' +
           '<div class="text-[11px] ' + (r.paid ? 'text-emerald-700' : 'text-rose-700') + ' font-semibold">' + (r.paid ? 'LUNAS' : 'BELUM LUNAS') + '</div>' +
           '<div class="text-[11px] text-slate-500">' + esc(st) + '</div></div></div>';
@@ -6278,7 +6348,7 @@
       }
       var rows = state.trx.cart.map(function (it, idx) {
         return '<div class="p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2">' +
-          '<div><div class="font-bold text-xs">' + esc(it.name) + '</div><div class="text-[11px] text-slate-500">' + formatRp(it.price) + ' x ' + formatQty(it.qty) + ' ' + esc(it.unit) + '</div></div>' +
+          '<div><div class="font-bold text-xs">' + esc(it.name) + '</div><div class="text-[11px] text-slate-500">' + formatRp(it.price) + ' x ' + formatQty(it.qty) + ' ' + esc(unitLbl(it.unit)) + '</div></div>' +
           '<div class="flex items-center gap-2"><span class="font-bold text-xs">' + formatRp(it.subtotal) + '</span>' +
           '<button type="button" onclick="confirmRemoveCartItem(' + idx + ')" class="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px] font-bold">Hapus</button></div>' +
         '</div>';
@@ -7258,7 +7328,7 @@
       L.push('Note :' + (o.notes ? ' ' + o.notes : ''));
       L.push('----------------------------');
       (o.items || []).forEach(function (it) {
-        L.push(' *' + String(it.name).toUpperCase() + '* (' + formatRp(it.price) + ' x ' + formatQty(it.qty) + (it.unit || '') + ')');
+        L.push(' *' + String(it.name).toUpperCase() + '* (' + formatRp(it.price) + ' x ' + formatQty(it.qty) + unitLbl(it.unit) + ')');
       });
       (o.inventory || []).forEach(function (inv) {
         L.push(' ' + inv.name + ' x' + inv.qty);
@@ -7314,7 +7384,7 @@
         lines.push('--------------------------------');
         lines.push('*Rincian Layanan:*');
         o.items.forEach(function (it) {
-          lines.push('- ' + it.name + ' (' + formatQty(it.qty) + ' ' + (it.unit || '') + ') = ' + formatRp(it.subtotal));
+          lines.push('- ' + it.name + ' (' + formatQty(it.qty) + ' ' + unitLbl(it.unit) + ') = ' + formatRp(it.subtotal));
         });
       }
 
@@ -7906,7 +7976,7 @@
         out += 'Note: ' + (o.notes || '') + '\n';
         out += line + LEFT;
         (o.items || []).forEach(function (it) {
-          out += String(it.name).toUpperCase() + ' x' + formatQty(it.qty) + (it.unit || '') + '\n';
+          out += String(it.name).toUpperCase() + ' x' + formatQty(it.qty) + unitPrint(it.unit) + '\n';
         });
         out += line + 'Item Lainnya :\n\n' + line;
         out += '\n\n\n';
@@ -7925,7 +7995,7 @@
 
       (o.items || []).forEach(function (it) {
         out += String(it.name).toUpperCase() + '\n';
-        out += padLine(' ' + formatRp(it.price) + ' x ' + formatQty(it.qty), formatRp(it.subtotal), w) + '\n';
+        out += padLine(' ' + formatRp(it.price) + ' x ' + formatQty(it.qty) + (String(it.unit || '').trim().toLowerCase() === 'm2' ? ' m2' : ''), formatRp(it.subtotal), w) + '\n';
       });
 
       out += line;
