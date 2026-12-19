@@ -6664,6 +6664,13 @@
       inp.focus();
     }
 
+    var ORDER_PAGE_SIZE = 30;
+    var ORDER_PAGE = { n: {}, sig: {} };
+    function loadMoreOrders(key) {
+      ORDER_PAGE.n[key] = (ORDER_PAGE.n[key] || ORDER_PAGE_SIZE) + ORDER_PAGE_SIZE;
+      renderOrdersLists();
+    }
+
     function renderOrdersLists() {
       var badge = document.getElementById('total-order-badge');
       if (badge) badge.textContent = state.orders.length + ' Order';
@@ -6712,6 +6719,16 @@
           return;
         }
 
+        // Load more: tampilkan 30 order dulu, tambah 30 tiap tombol ditekan (reset saat filter/pencarian berubah)
+        var sig = activeFlt + '|' + q + '|' + stype;
+        if (ORDER_PAGE.sig[targetKey] !== sig) { ORDER_PAGE.sig[targetKey] = sig; ORDER_PAGE.n[targetKey] = ORDER_PAGE_SIZE; }
+        var shownLimit = ORDER_PAGE.n[targetKey] || ORDER_PAGE_SIZE;
+        var totalRows = rows.length;
+        rows = rows.slice(0, shownLimit);
+        var moreHtml = totalRows > shownLimit
+          ? '<div class="text-center py-2"><button type="button" id="load-more-' + targetKey + '" onclick="loadMoreOrders(\'' + targetKey + '\')" class="load-more-btn px-5 py-2.5 rounded-full bg-[color:var(--p)] text-white text-[12.5px] font-bold">Muat lebih banyak (' + (totalRows - shownLimit) + ' lagi)</button></div>'
+          : '';
+
         box.innerHTML = rows.map(function (entry) {
           var o = entry.order;
           var idx = entry.index;
@@ -6752,7 +6769,7 @@
               ? '<div class="rounded-lg bg-purple-50 border border-purple-200 px-2.5 py-1.5 text-[12px] text-purple-900 break-words"><span class="font-bold">Catatan:</span> ' + esc(String(o.notes).trim()) + '</div>'
               : '') +
           '</div>';
-        }).join('');
+        }).join('') + moreHtml;
       };
 
       var searchEl = document.getElementById('order-search-input');
