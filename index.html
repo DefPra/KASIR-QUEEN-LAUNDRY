@@ -1266,9 +1266,14 @@
           <button type="button" class="arsip-act" onclick="arsipPdf()">Export PDF</button>
         </div>
         <div class="card-box p-3.5 space-y-3">
-        <div class="grid grid-cols-2 gap-3 text-left">
-          <div class="space-y-1.5"><div class="text-xs font-semibold text-slate-600">Dari Tgl</div><input type="date" id="arsip-from" class="arsip-pill" /></div>
-          <div class="space-y-1.5"><div class="text-xs font-semibold text-slate-600">Sampai Tgl</div><input type="date" id="arsip-to" class="arsip-pill" /></div>
+        <div class="space-y-1.5 text-left">
+          <div class="flex items-center justify-between"><div class="text-xs font-semibold text-slate-600">Tanggal</div><button type="button" onclick="arsipSetDate(getLocalDateStr(new Date()))" class="text-xs font-semibold text-[color:var(--p)]">Hari ini</button></div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="arsipShift(-1)" class="w-11 h-11 shrink-0 rounded-xl bg-[color:var(--p)] text-white font-bold text-xl leading-none" title="Hari sebelumnya">&lsaquo;</button>
+            <input type="date" id="arsip-from" class="arsip-pill text-center" onchange="arsipSetDate(this.value)" />
+            <input type="hidden" id="arsip-to" />
+            <button type="button" onclick="arsipShift(1)" class="w-11 h-11 shrink-0 rounded-xl bg-[color:var(--p)] text-white font-bold text-xl leading-none" title="Hari berikutnya">&rsaquo;</button>
+          </div>
         </div>
         <div class="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm">
           <span id="arsip-cust-label" class="truncate text-slate-700">-pelanggan tidak dipilih-</span>
@@ -1276,10 +1281,9 @@
         </div>
         <button type="button" onclick="openCustScreen('arsip')" class="w-full py-2.5 rounded-xl bg-[color:var(--p)] text-white font-bold text-sm">Pilih Pelanggan</button>
         <div class="grid grid-cols-2 gap-3 text-left">
-          <div><div class="mb-1 text-xs font-semibold text-slate-600">Status</div><select id="arsip-status" class="arsip-sel"><option value="ALL">Semua</option><option value="Proses">Proses</option><option value="Selesai">Selesai</option><option value="Ambil">Ambil</option></select></div>
-          <div><div class="mb-1 text-xs font-semibold text-slate-600">Status Bayar</div><select id="arsip-pay" class="arsip-sel"><option value="ALL">Semua</option><option value="LUNAS">Lunas</option><option value="BELUM">Belum Lunas</option></select></div>
+          <div><div class="mb-1 text-xs font-semibold text-slate-600">Status</div><select id="arsip-status" class="arsip-sel" onchange="arsipRender(true)"><option value="ALL">Semua</option><option value="Proses">Proses</option><option value="Selesai">Selesai</option><option value="Ambil">Ambil</option></select></div>
+          <div><div class="mb-1 text-xs font-semibold text-slate-600">Status Bayar</div><select id="arsip-pay" class="arsip-sel" onchange="arsipRender(true)"><option value="ALL">Semua</option><option value="LUNAS">Lunas</option><option value="BELUM">Belum Lunas</option></select></div>
         </div>
-        <button type="button" onclick="arsipRender(true)" class="w-full py-2.5 rounded-xl bg-[color:var(--p)] text-white font-bold text-sm">Filter</button>
           <button type="button" onclick="arsipLoadOld()" class="w-full py-2 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs">Muat order lama dari cloud (sesuai tanggal di atas)</button>
         </div>
       </div>
@@ -5235,7 +5239,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v123';
+    var APP_VERSION = 'Q.v124';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i, ev) {
@@ -5636,7 +5640,8 @@
 
     function openArsipScreen() {
       arsip = { cust: '', page: 1, sel: {} };
-      ['arsip-from', 'arsip-to'].forEach(function (i) { document.getElementById(i).value = ''; });
+      var tdy = getLocalDateStr(new Date());
+      ['arsip-from', 'arsip-to'].forEach(function (i) { document.getElementById(i).value = tdy; });
       document.getElementById('arsip-status').value = 'ALL';
       document.getElementById('arsip-pay').value = 'ALL';
       arsipRefreshCust();
@@ -5649,6 +5654,19 @@
     function arsipRefreshCust() {
       var c = arsip.cust ? state.customers.find(function (x) { return x.id === arsip.cust; }) : null;
       document.getElementById('arsip-cust-label').textContent = c ? c.name : '-pelanggan tidak dipilih-';
+    }
+
+    // Satu tanggal: Dari = Sampai, langsung menampilkan order tanggal tersebut
+    function arsipSetDate(v) {
+      document.getElementById('arsip-from').value = v || '';
+      document.getElementById('arsip-to').value = v || '';
+      arsipRender(true);
+    }
+
+    function arsipShift(delta) {
+      var cur = arsipVal('arsip-from') || getLocalDateStr(new Date());
+      var a = cur.split('-');
+      arsipSetDate(getLocalDateStr(new Date(Number(a[0]), Number(a[1]) - 1, Number(a[2]) + delta)));
     }
 
     function arsipClearCust() { arsip.cust = ''; arsipRefreshCust(); arsipRender(true); }
@@ -5682,9 +5700,8 @@
         var o = r.o, id = esc(o.id), st = o.status || 'Proses';
         return '<div class="card-box p-3 flex items-start gap-3">' +
           '<input type="checkbox" ' + (arsip.sel[o.id] ? 'checked ' : '') + 'onchange="arsipToggle(\'' + id + '\', this.checked)" class="w-5 h-5 mt-0.5 shrink-0" />' +
-          '<div class="flex-1 min-w-0"><div class="text-[13px] font-bold text-[color:var(--pd)]">' + id + '</div>' +
-          '<div class="text-[14px] font-semibold text-[color:var(--pdd)] break-words" style="cursor:pointer" onclick="openDetailScreenByIndex(' + r.idx + ')">' + esc(o.customer) + wetTag(o) + '</div>' +
-          '<div class="text-[11.5px] text-slate-500">' + esc(String(o.createdAt || '').slice(0, 16)) + '</div>' + (o.items || []).map(function (it) { var multi = (o.items || []).length > 1; var sub = it.subtotal !== undefined ? Number(it.subtotal) : (Number(it.price) || 0) * (Number(it.qty) || 0); return '<div class="text-[11.5px] text-slate-600' + (multi ? ' flex justify-between gap-2' : '') + '"><span>' + esc(it.name) + ' (' + formatQty(it.qty) + ' ' + esc(it.unit || '') + ')</span>' + (multi ? '<span class="shrink-0 font-medium">' + formatRp(sub) + '</span>' : '') + '</div>'; }).join('') + '</div>' +
+          '<div class="flex-1 min-w-0"><div class="text-[15px] font-bold text-[color:var(--pdd)] break-words" style="cursor:pointer" onclick="openDetailScreenByIndex(' + r.idx + ')">' + esc(o.customer) + wetTag(o) + '</div>' +
+          '<div class="text-[11.5px] text-slate-500"><span class="font-semibold text-[color:var(--pd)]">' + id + '</span> &bull; ' + esc(String(o.createdAt || '').slice(0, 16)) + '</div>' + (o.items || []).map(function (it) { var multi = (o.items || []).length > 1; var sub = it.subtotal !== undefined ? Number(it.subtotal) : (Number(it.price) || 0) * (Number(it.qty) || 0); return '<div class="text-[11.5px] text-slate-600' + (multi ? ' flex justify-between gap-2' : '') + '"><span>' + esc(it.name) + ' (' + formatQty(it.qty) + ' ' + esc(it.unit || '') + ')</span>' + (multi ? '<span class="shrink-0 font-medium">' + formatRp(sub) + '</span>' : '') + '</div>'; }).join('') + '</div>' +
           '<div class="text-right shrink-0"><div class="text-[13px] font-semibold">' + formatRp(o.total) + '</div>' +
           '<div class="text-[11px] ' + (r.paid ? 'text-emerald-700' : 'text-rose-700') + ' font-semibold">' + (r.paid ? 'LUNAS' : 'BELUM LUNAS') + '</div>' +
           '<div class="text-[11px] text-slate-500">' + esc(st) + '</div></div></div>';
