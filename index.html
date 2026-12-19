@@ -538,30 +538,41 @@
       -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
       border-bottom: .5px solid var(--gm-edge); box-shadow: var(--gm-hi);
     }
-    #modal-wrap > div:has(.oh-wrap) > div:first-child h3 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+    #modal-wrap > div:has(.oh-wrap) > div:first-child h3 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
     #modal-wrap > div:has(.oh-wrap) > div:first-child button {
-      width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
-      border-radius: 14px; background: rgb(var(--p-rgb) / .1); color: var(--p);
+      width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 12px; background: rgb(var(--p-rgb) / .1); color: var(--p);
     }
-    #modal-wrap > div:has(.oh-wrap) #modal-content { padding: 12px 14px 16px; }
-    .oh-count { font-size: 12.5px; color: #475569; margin: 2px 2px 10px; }
+    #modal-wrap > div:has(.oh-wrap) #modal-content { padding: 10px 12px 14px; }
+    .oh-count { font-size: 11.5px; color: #475569; margin: 2px 2px 8px; }
     .oh-count-num { display: inline-block; min-width: 24px; text-align: center; padding: 1px 9px; margin-right: 4px; border-radius: 999px; color: #fff; font-weight: 800;
       background: linear-gradient(135deg, var(--pm), var(--pd)); }
-    .oh-list { display: flex; flex-direction: column; gap: 10px; }
-    .oh-card { padding: 14px; border-radius: 26px; display: flex; flex-direction: column; gap: 10px;
+    .oh-list { display: flex; flex-direction: column; gap: 8px; }
+    .oh-card { padding: 11px; border-radius: 22px; display: flex; flex-direction: column; gap: 8px;
       background: rgb(255 255 255 / .74); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
       border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi), 0 4px 14px rgb(var(--pdd-rgb) / .08); }
-    .oh-no { width: 30px; height: 30px; flex-shrink: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #fff;
+    .oh-no { width: 25px; height: 25px; flex-shrink: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 800; color: #fff;
       background: linear-gradient(135deg, var(--pm), var(--pd)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4); }
-    .oh-name { font-size: 16.5px; font-weight: 800; color: var(--pdd); line-height: 1.25; }
-    .oh-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12.5px; color: #1e293b; }
-    .oh-chip { background: rgb(var(--p-rgb) / .08); border: .5px solid rgb(var(--p-rgb) / .14); border-radius: 18px; padding: 8px 11px; min-width: 0; font-weight: 600; }
-    .oh-lbl { font-size: 10.5px; font-weight: 700; color: #64748b; margin-bottom: 2px; letter-spacing: .01em; }
-    .oh-prod { font-size: 12.5px; color: #334155; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 18px; background: rgb(255 255 255 / .6); }
-    .oh-total { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; border-radius: 999px; font-size: 14px; font-weight: 800; color: #be123c; background: rgb(244 63 94 / .1); }
+    .oh-name { font-size: 14.5px; font-weight: 800; color: var(--pdd); line-height: 1.25; }
+    .oh-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11px; color: #1e293b; }
+    .oh-chip { background: rgb(var(--p-rgb) / .08); border: .5px solid rgb(var(--p-rgb) / .14); border-radius: 15px; padding: 6px 9px; min-width: 0; font-weight: 600; }
+    .oh-lbl { font-size: 9.5px; font-weight: 700; color: #64748b; margin-bottom: 2px; letter-spacing: .01em; }
+    .oh-prod { font-size: 11px; color: #334155; display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; border-radius: 15px; background: rgb(255 255 255 / .6); }
+    .oh-total { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 800; color: #be123c; background: rgb(244 63 94 / .1); }
     .oh-empty { margin-top: 6px; padding: 28px 18px; text-align: center; font-size: 14px; color: #64748b; border-radius: 28px;
       background: rgb(255 255 255 / .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi); }
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .oh-card, .oh-empty { background: rgb(255 255 255 / .95); } }
+      #modal-wrap > div:has(.oh-wrap) .text-\[11\.5px\] { font-size: 10.5px; }
+    #modal-wrap > div:has(.oh-wrap) .oh-card .text-\[10\.5px\] { font-size: 9.5px; }
+      /* Background gelombang air (ide nomor 2): hanya tampilan, mengikuti warna tema. */
+    #modal-wrap > div:has(.oh-wrap) { position: relative; }
+    #modal-wrap > div:has(.oh-wrap) > div:first-child, #modal-wrap > div:has(.oh-wrap) #modal-content { position: relative; z-index: 1; }
+    #modal-wrap > div:has(.oh-wrap)::before, #modal-wrap > div:has(.oh-wrap)::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 0;
+      -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+    }
+    #modal-wrap > div:has(.oh-wrap)::before { height: 150px; background: rgb(var(--pa-rgb) / .3); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 100' preserveAspectRatio='none'%3E%3Cpath d='M0 30Q42 6 85 30T170 30L170 100L0 100Z' fill='black'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 100' preserveAspectRatio='none'%3E%3Cpath d='M0 30Q42 6 85 30T170 30L170 100L0 100Z' fill='black'/%3E%3C/svg%3E"); }
+    #modal-wrap > div:has(.oh-wrap)::after { height: 100px; background: rgb(var(--p-rgb) / .22); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 100' preserveAspectRatio='none'%3E%3Cpath d='M0 40Q42 16 85 40T170 40L170 100L0 100Z' fill='black'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 100' preserveAspectRatio='none'%3E%3Cpath d='M0 40Q42 16 85 40T170 40L170 100L0 100Z' fill='black'/%3E%3C/svg%3E"); }
   </style>
   <style id="kas-theme">
     /* ===== TAMPILAN KAS HARI INI: kaca + kartu bulat, sama dengan Estimasi. Hanya tampilan. ===== */
@@ -5492,7 +5503,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v127';
+    var APP_VERSION = 'Q.v129';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i, ev) {
