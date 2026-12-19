@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Queen Laundry — POS &amp; Kasir</title>
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="theme-color" content="#3b6ea5" />
+  <meta name="theme-color" content="#0a1128" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -753,6 +753,249 @@
     html.perf .dt-head, html.perf .dt-info, html.perf .dt-items, html.perf .dt-total, html.perf .dt-note, html.perf .act-dock, html.perf .dt-status .status-tile:not(.active) { background: rgb(255 255 255 / .95); }
   </style>
   <script>try { if (localStorage.getItem('perfMode') === '1') document.documentElement.classList.add('perf'); } catch (e) {}</script>
+  <style id="dark-finance-theme">
+  /* ===== Dark Finance Dashboard: navy + glass + gradient (hanya tampilan; JS/ID tidak diubah) ===== */
+  @media screen {
+    html.df {
+      color-scheme: dark;
+      --p:#3b82f6 !important; --p-rgb:59 130 246 !important;
+      --pd:#60a5fa !important; --pd-rgb:96 165 250 !important;
+      --pdd:#1d4ed8 !important; --pdd-rgb:29 78 216 !important;
+      --pm:#22d3ee !important; --pm-rgb:34 211 238 !important;
+      --pa:#34d399 !important; --pa-rgb:52 211 153 !important;
+      --t1:#13204a !important; --t1-rgb:19 32 74 !important;
+      --t2:#1b2b60 !important; --t2-rgb:27 43 96 !important;
+      --bg:#0a1128 !important; --bg-rgb:10 17 40 !important;
+      --bg2:#070d1f !important; --bg2-rgb:7 13 31 !important;
+      --gm-glass:rgb(17 28 58 / .72); --gm-edge:rgb(120 160 255 / .16); --gm-hi:inset 0 1px 0 rgb(255 255 255 / .06);
+      --df-card:rgb(17 28 58 / .78); --df-card2:rgb(24 38 78 / .8);
+      --df-tx:#e6edff; --df-mu:#9db0d6; --df-lo:#7083ad;
+      --df-grad-b:linear-gradient(135deg,#2563eb,#3b82f6 55%,#22d3ee);
+      --df-grad-c:linear-gradient(135deg,#0891b2,#22d3ee 60%,#34d399);
+      --df-grad-m:linear-gradient(135deg,#059669,#34d399 60%,#22d3ee);
+      --df-grad-v:linear-gradient(135deg,#4f46e5,#818cf8 60%,#3b82f6);
+      background:#070d1f !important;
+    }
+    html.df body { color:var(--df-tx); background:transparent !important; font-feature-settings:"tnum" 1; letter-spacing:-.005em; }
+    html.df body::before {
+      background:
+        radial-gradient(60% 30% at 100% 0%, rgb(34 211 238 / .20), transparent 70%),
+        radial-gradient(70% 34% at 0% 45%, rgb(59 130 246 / .20), transparent 70%),
+        radial-gradient(70% 36% at 100% 95%, rgb(52 211 153 / .13), transparent 70%),
+        linear-gradient(180deg,#0a1128,#070d1f) !important;
+    }
+
+    /* Header */
+    html.df body .app-shell > header { background:rgb(10 17 40 / .78) !important; border-bottom:1px solid var(--gm-edge) !important; box-shadow:0 8px 24px rgb(0 0 0 / .25) !important; }
+    html.df body #tab-home > section:first-child { background:linear-gradient(135deg,rgb(37 99 235 / .22),rgb(34 211 238 / .10) 60%,rgb(52 211 153 / .10)) !important; border:1px solid var(--gm-edge) !important; border-radius:28px !important; margin:10px 12px 0; box-shadow:0 10px 30px rgb(0 0 0 / .25) !important; }
+
+    /* Kartu */
+    html.df body .card-box, html.df body #tab-home .card-box, html.df body main > .card-box {
+      background:var(--df-card) !important; border:1px solid var(--gm-edge) !important; border-radius:22px !important;
+      box-shadow:0 8px 22px rgb(0 0 0 / .28), var(--gm-hi) !important; color:var(--df-tx);
+      -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+      animation:dfUp .45s ease both;
+    }
+    @keyframes dfUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+    html.df body .icon-3d-plate { border:1px solid rgb(255 255 255 / .14); box-shadow:0 6px 14px rgb(0 0 0 / .3), inset 0 1px 0 rgb(255 255 255 / .25); background:var(--df-grad-b); }
+    html.df body section.grid-cols-4 > *:nth-child(4n+1) .icon-3d-plate { background:var(--df-grad-b); }
+    html.df body section.grid-cols-4 > *:nth-child(4n+2) .icon-3d-plate { background:var(--df-grad-c); }
+    html.df body section.grid-cols-4 > *:nth-child(4n+3) .icon-3d-plate { background:var(--df-grad-m); }
+    html.df body section.grid-cols-4 > *:nth-child(4n) .icon-3d-plate { background:var(--df-grad-v); }
+    html.df body .icon-3d-plate svg { color:#fff !important; stroke:#fff; filter:drop-shadow(0 1px 2px rgb(0 0 0 / .3)); }
+    html.df body section.grid-cols-4 > .card-box:active { transform:scale(.96); }
+
+    /* Tile status / statistik berwarna */
+    html.df body .status-tile { background:var(--df-card2); border:1px solid var(--gm-edge); color:var(--df-tx); }
+    html.df body .status-tile.active { background:var(--df-grad-b) !important; color:#fff !important; border-color:transparent !important; box-shadow:0 8px 20px rgb(37 99 235 / .4) !important; }
+    html.df body .kas-tile, html.df body .oh-card, html.df body .kas-entry, html.df body .est-card, html.df body .oh-empty, html.df body .est-empty, html.df body .est-glass, html.df body .kas-period,
+    html.df body .dt-head, html.df body .dt-info, html.df body .dt-items, html.df body .dt-total, html.df body .dt-note, html.df body .cust-row, html.df body .pm-item, html.df body .arsip-act {
+      background:var(--df-card) !important; border:1px solid var(--gm-edge) !important; color:var(--df-tx) !important; box-shadow:0 6px 16px rgb(0 0 0 / .22) !important;
+    }
+    html.df body .kas-hero, html.df body .est-summary { background:var(--df-grad-b) !important; box-shadow:0 14px 30px rgb(37 99 235 / .35) !important; border:1px solid rgb(255 255 255 / .16) !important; }
+    html.df body .kas-tile:nth-of-type(4n+1) { background:linear-gradient(135deg,rgb(37 99 235 / .45),rgb(17 28 58 / .8)) !important; }
+    html.df body .kas-tile:nth-of-type(4n+2) { background:linear-gradient(135deg,rgb(8 145 178 / .45),rgb(17 28 58 / .8)) !important; }
+    html.df body .kas-tile:nth-of-type(4n+3) { background:linear-gradient(135deg,rgb(5 150 105 / .45),rgb(17 28 58 / .8)) !important; }
+    html.df body .kas-tile:nth-of-type(4n) { background:linear-gradient(135deg,rgb(79 70 229 / .45),rgb(17 28 58 / .8)) !important; }
+    html.df body .kas-tile svg { color:#67e8f9 !important; }
+    html.df body .oh-prod, html.df body .oh-chip, html.df body .pm-edit, html.df body .arsip-pill, html.df body .arsip-sel { background:rgb(255 255 255 / .05) !important; border-color:var(--gm-edge) !important; color:var(--df-tx) !important; }
+    html.df body .oh-name, html.df body .est-name, html.df body .est-price, html.df body .est-date-txt, html.df body .kas-val, html.df body .kas-amt, html.df body .kas-period b, html.df body .pm-name { color:var(--df-tx) !important; }
+    html.df body .oh-dates, html.df body .est-meta, html.df body .kas-desc, html.df body .oh-prod, html.df body .oh-count, html.df body .kas-sec, html.df body .dt-sec, html.df body .fm-wrap label { color:#c3d0ee !important; }
+    html.df body .oh-lbl, html.df body .est-cap, html.df body .est-meta span, html.df body .est-time, html.df body .kas-lbl, html.df body .kas-ts, html.df body .pm-lbl, html.df body .pm-meta, html.df body .pm-count, html.df body .dt-status-title, html.df body .act-handle { color:var(--df-mu) !important; }
+    html.df body .kas-good .kas-val { color:#34d399 !important; } html.df body .kas-warn .kas-val { color:#fbbf24 !important; } html.df body .kas-out-t .kas-val, html.df body .oh-total, html.df body .dt-total > div:nth-child(3) { color:#fb7185 !important; }
+    html.df body .oh-total { background:rgb(244 63 94 / .14) !important; }
+    html.df body .pm-act-del { background:rgb(244 63 94 / .16); color:#fda4af; border-color:rgb(244 63 94 / .3); }
+    html.df body .pm-btn-ghost { background:rgb(255 255 255 / .08); color:var(--df-tx); }
+    html.df body .pm-add { background:linear-gradient(135deg,rgb(37 99 235 / .22),rgb(34 211 238 / .06)); }
+    html.df body .est-step { background:rgb(255 255 255 / .06) !important; border-color:var(--gm-edge) !important; color:#9ec5ff !important; }
+    html.df body .est-step.active, html.df body .est-step[aria-pressed="true"] { background:var(--df-grad-b) !important; color:#fff !important; }
+    html.df body .est-select, html.df body .est-date-input { background:rgb(255 255 255 / .06) !important; color:var(--df-tx) !important; border-color:var(--gm-edge) !important; }
+    html.df body .act-dock { background:rgb(10 17 40 / .92) !important; border:1px solid var(--gm-edge); box-shadow:0 -10px 28px rgb(0 0 0 / .45) !important; }
+    html.df body .act-bar { background:#475a85; }
+    html.df body .cust-row { border-radius:18px !important; }
+    html.df body .dt-item { border-top-color:var(--gm-edge); }
+    html.df body .dt-brand { filter:none; }
+
+    /* Layar penuh */
+    html.df body #detail-screen, html.df body #kas-hari-screen, html.df body #estimasi-screen, html.df body #cust-screen, html.df body #gk-screen, html.df body #arsip-screen, html.df body #stats-screen {
+      background:
+        radial-gradient(60% 28% at 100% 0%, rgb(34 211 238 / .16), transparent 70%),
+        radial-gradient(70% 34% at 0% 55%, rgb(59 130 246 / .16), transparent 70%),
+        linear-gradient(180deg,#0a1128,#070d1f) !important; color:var(--df-tx);
+    }
+    html.df body [id$="-screen"] > .bg-white { background:rgb(10 17 40 / .88) !important; border-color:var(--gm-edge) !important; }
+    html.df body [id$="-screen"] > .bg-white h1, html.df body [id$="-screen"] > .bg-white h2 { color:#fff; }
+
+    /* Pop-up */
+    html.df body #modal-wrap > div.bg-white, html.df body #modal-wrap.modal-full > div.bg-white, html.df body #confirm-wrap > div, html.df body #login-wrap > div {
+      background:linear-gradient(180deg,#13204a,#0d1736) !important; border:1px solid var(--gm-edge) !important; color:var(--df-tx);
+      box-shadow:0 20px 50px rgb(0 0 0 / .6) !important;
+    }
+    html.df body #modal-wrap:not(.modal-full) > div { border-radius:28px 28px 0 0; }
+    html.df body #prod-list { background:var(--df-card); border:1px solid var(--gm-edge); border-radius:22px; box-shadow:0 8px 22px rgb(0 0 0 / .25); }
+    html.df body #ql-splash { background:linear-gradient(180deg,#0a1128,#050a1a) !important; }
+
+    /* Navigasi bawah */
+    html.df body .bottom-nav {
+      background:rgb(13 22 50 / .82); border:1px solid rgb(120 160 255 / .22); border-radius:30px;
+      box-shadow:0 14px 34px rgb(0 0 0 / .55), inset 0 1px 0 rgb(255 255 255 / .08);
+      -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
+    }
+    html.df body .bottom-nav > button { color:#8fa3cc; border-radius:24px; }
+    html.df body .bottom-nav > button.opacity-100 { background:linear-gradient(135deg,rgb(59 130 246 / .35),rgb(34 211 238 / .22)); color:#fff;
+      box-shadow:0 6px 16px rgb(37 99 235 / .35), inset 0 0 0 1px rgb(120 190 255 / .3); }
+    html.df body .bottom-nav > button.opacity-100 .nav-3d-badge { filter:drop-shadow(0 0 6px rgb(34 211 238 / .6)); }
+    html.df body #floating-lanjut-btn { background:var(--df-grad-b) !important; box-shadow:0 12px 26px rgb(37 99 235 / .45) !important; }
+
+    /* Utilitas Tailwind terang -> gelap */
+    html.df body .bg-white, html.df body .bg-white\/95, html.df body .bg-\[\#f8f9fa\], html.df body .bg-\[\#f1f5f9\] { background-color:rgb(17 28 58 / .92) !important; }
+    html.df body .bg-slate-50, html.df body main .bg-slate-50, html.df body .hover\:bg-slate-50:hover, html.df body .hover\:bg-slate-50\/90:hover { background-color:rgb(255 255 255 / .05) !important; }
+    html.df body .bg-slate-100, html.df body .hover\:bg-slate-100:hover { background-color:rgb(255 255 255 / .08) !important; }
+    html.df body .bg-slate-200, html.df body .bg-slate-300, html.df body .hover\:bg-slate-200:hover { background-color:rgb(255 255 255 / .14) !important; }
+    html.df body .bg-\[color\:var\(--t1\)\], html.df body .bg-\[color\:var\(--bg\)\] { background-color:rgb(19 32 74 / .9) !important; }
+    html.df body .from-white { --tw-gradient-from:#13204a var(--tw-gradient-from-position) !important; --tw-gradient-to:rgb(19 32 74 / 0) var(--tw-gradient-to-position) !important; }
+    html.df body .text-slate-900, html.df body .text-slate-800, html.df body .text-slate-700 { color:var(--df-tx) !important; }
+    html.df body .text-slate-600, html.df body .text-slate-500 { color:var(--df-mu) !important; }
+    html.df body .text-slate-400 { color:var(--df-lo) !important; }
+    html.df body .text-\[color\:var\(--pdd\)\], html.df body .text-\[color\:var\(--pd\)\], html.df body .text-\[color\:var\(--p\)\], html.df body .text-\[color\:var\(--pm\)\] { color:#7cc4ff !important; }
+    html.df body .border-slate-100, html.df body .border-slate-200, html.df body .border-slate-200\/80, html.df body .border-slate-200\/90, html.df body .border-slate-300, html.df body .border-slate-400,
+    html.df body .border-\[color\:var\(--t2\)\] { border-color:var(--gm-edge) !important; }
+    html.df body .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color:var(--gm-edge) !important; }
+    html.df body .bg-amber-50, html.df body .bg-amber-100 { background-color:rgb(245 158 11 / .16) !important; }
+    html.df body .bg-emerald-50, html.df body .bg-emerald-100 { background-color:rgb(16 185 129 / .16) !important; }
+    html.df body .bg-rose-50, html.df body .bg-rose-100 { background-color:rgb(244 63 94 / .16) !important; }
+    html.df body .bg-sky-100 { background-color:rgb(14 165 233 / .18) !important; }
+    html.df body .bg-purple-100 { background-color:rgb(139 92 246 / .2) !important; }
+    html.df body .text-amber-700, html.df body .text-amber-800, html.df body .text-amber-900 { color:#fcd34d !important; }
+    html.df body .text-emerald-700, html.df body .text-emerald-800 { color:#6ee7b7 !important; }
+    html.df body .text-rose-600, html.df body .text-rose-700, html.df body .text-rose-800, html.df body .text-rose-400 { color:#fda4af !important; }
+    html.df body .text-sky-800 { color:#7dd3fc !important; }
+    html.df body .text-purple-800 { color:#c4b5fd !important; }
+    html.df body .border-amber-200, html.df body .border-emerald-200, html.df body .border-rose-200 { border-color:rgb(255 255 255 / .14) !important; }
+    html.df body .shadow, html.df body .shadow-sm, html.df body .shadow-lg, html.df body .shadow-2xl { box-shadow:0 8px 22px rgb(0 0 0 / .35); }
+    html.df body button.bg-\[color\:var\(--p\)\], html.df body .cust-btn, html.df body .pm-btn-main, html.df body .bg-gradient-to-r.text-white { background-image:var(--df-grad-b); box-shadow:0 8px 18px rgb(37 99 235 / .35); }
+    html.df body button.bg-\[color\:var\(--pdd\)\], html.df body button.bg-\[color\:var\(--pd\)\] { background-image:var(--df-grad-b); background-color:#2563eb !important; color:#fff; }
+    html.df body .bg-\[color\:var\(--p\)\].text-white, html.df body .bg-\[color\:var\(--pd\)\].text-white, html.df body .bg-\[color\:var\(--pdd\)\].text-white { color:#fff !important; }
+    html.df body .pm-chip, html.df body .pm-price, html.df body .pm-sec-h, html.df body .pm-act-edit, html.df body .est-id, html.df body .kas-type { color:#7cc4ff; }
+
+    /* Input */
+    html.df body :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
+    html.df body .pm-in, html.df body .fm-wrap input, html.df body .dt-note {
+      background-color:rgb(255 255 255 / .06) !important; color:var(--df-tx) !important; border:1px solid rgb(120 160 255 / .22) !important; border-radius:14px;
+    }
+    html.df body :is(input,select,textarea):focus, html.df body .pm-in:focus, html.df body .fm-wrap input:focus {
+      border-color:#22d3ee !important; box-shadow:0 0 0 3px rgb(34 211 238 / .18) !important; outline:none;
+    }
+    html.df body ::placeholder { color:#6d80aa !important; opacity:1; }
+    html.df body select option { background:#0d1736; color:#e6edff; }
+    html.df body input[type="checkbox"], html.df body input[type="radio"] { accent-color:#22d3ee; }
+
+    /* Warna inline hasil JS (grafik, heatmap, panel terang) */
+    html.df body [style*="background:#fff"], html.df body [style*="background: #fff"], html.df body [style*="background:white"], html.df body [style*="background-color:#fff"], html.df body [style*="background:#f8fafc"], html.df body [style*="background:#f1f5f9"] { background:rgb(17 28 58 / .9) !important; color:var(--df-tx) !important; }
+    html.df body [style*="color:#0f172a"], html.df body [style*="color:#1e293b"], html.df body [style*="color:#334155"], html.df body [style*="color: #0f172a"] { color:var(--df-tx) !important; }
+    html.df body [style*="color:#475569"], html.df body [style*="color:#64748b"], html.df body [style*="color:#94a3b8"] { color:var(--df-mu) !important; }
+    html.df body [style*="border:1px solid #e2e8f0"], html.df body [style*="border-color:#e2e8f0"] { border-color:var(--gm-edge) !important; }
+    html.df body svg text[fill="#475569"], html.df body svg text[fill="#64748b"], html.df body svg text[fill="#334155"], html.df body svg text[fill="#0f172a"], html.df body svg text[fill="#1e293b"] { fill:var(--df-mu) !important; }
+    html.df body svg line[stroke="#e2e8f0"], html.df body svg path[stroke="#e2e8f0"] { stroke:rgb(120 160 255 / .18) !important; }
+
+    /* Scrollbar & seleksi */
+    html.df ::selection { background:rgb(34 211 238 / .35); }
+    html.df * { scrollbar-width:thin; scrollbar-color:#2c3f78 transparent; }
+
+    /* Preview struk tetap terang agar mirip kertas termal */
+    html.df #print-area, html.df #print-area * { color:#0f172a; }
+    html.df #print-area .bg-white, html.df #print-area { background:#fff !important; }
+
+    /* Mode hemat daya / aksesibilitas */
+    html.df.perf body .card-box, html.df.perf body .bottom-nav, html.df.perf body .app-shell > header { background:#0f1a3a !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+    @media (prefers-reduced-motion: reduce) { html.df body .card-box { animation:none; } }
+  }
+  </style>
+  <style id="light-finance-theme">
+  /* ===== Light Finance: putih-biru lembut + kartu gradien (hanya aktif saat tema dipilih) ===== */
+  @media screen {
+    html.lf {
+      --p:#2563eb !important; --p-rgb:37 99 235 !important;
+      --pd:#1d4ed8 !important; --pd-rgb:29 78 216 !important;
+      --pdd:#1e3a8a !important; --pdd-rgb:30 58 138 !important;
+      --pm:#06b6d4 !important; --pm-rgb:6 182 212 !important;
+      --pa:#34d399 !important; --pa-rgb:52 211 153 !important;
+      --t1:#eef4ff !important; --t1-rgb:238 244 255 !important;
+      --t2:#dbe7ff !important; --t2-rgb:219 231 255 !important;
+      --bg:#f5f8ff !important; --bg-rgb:245 248 255 !important;
+      --bg2:#e3ecfb !important; --bg2-rgb:227 236 251 !important;
+      --lf-edge:rgb(37 99 235 / .12);
+      --df-grad-b:linear-gradient(135deg,#2563eb,#3b82f6 55%,#22d3ee);
+      --df-grad-c:linear-gradient(135deg,#0891b2,#22d3ee 60%,#34d399);
+      --df-grad-m:linear-gradient(135deg,#059669,#34d399 60%,#22d3ee);
+      --df-grad-v:linear-gradient(135deg,#4f46e5,#818cf8 60%,#3b82f6);
+      background:#e9f0fd !important;
+    }
+    html.lf body::before {
+      background:
+        radial-gradient(60% 30% at 100% 0%, rgb(34 211 238 / .22), transparent 70%),
+        radial-gradient(70% 34% at 0% 45%, rgb(59 130 246 / .14), transparent 70%),
+        radial-gradient(70% 36% at 100% 95%, rgb(52 211 153 / .16), transparent 70%),
+        linear-gradient(180deg,#f5f8ff,#e6eefc) !important;
+    }
+    html.lf body #tab-home > section:first-child { background:linear-gradient(135deg,rgb(37 99 235 / .12),rgb(34 211 238 / .10) 60%,rgb(52 211 153 / .10)) !important; border:1px solid var(--lf-edge) !important; border-radius:28px !important; margin:10px 12px 0; box-shadow:0 10px 26px rgb(37 99 235 / .10) !important; }
+    html.lf body .card-box, html.lf body #tab-home .card-box, html.lf body main > .card-box {
+      background:rgb(255 255 255 / .9) !important; border:1px solid var(--lf-edge) !important; border-radius:22px !important;
+      box-shadow:0 8px 20px rgb(37 99 235 / .09) !important; animation:dfUp .45s ease both;
+    }
+    @keyframes dfUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+    html.lf body .icon-3d-plate { border:1px solid rgb(255 255 255 / .5); box-shadow:0 6px 14px rgb(37 99 235 / .25), inset 0 1px 0 rgb(255 255 255 / .4); background:var(--df-grad-b); }
+    html.lf body section.grid-cols-4 > *:nth-child(4n+1) .icon-3d-plate { background:var(--df-grad-b); }
+    html.lf body section.grid-cols-4 > *:nth-child(4n+2) .icon-3d-plate { background:var(--df-grad-c); }
+    html.lf body section.grid-cols-4 > *:nth-child(4n+3) .icon-3d-plate { background:var(--df-grad-m); }
+    html.lf body section.grid-cols-4 > *:nth-child(4n) .icon-3d-plate { background:var(--df-grad-v); }
+    html.lf body .icon-3d-plate svg { color:#fff !important; stroke:#fff; }
+    html.lf body .status-tile { border:1px solid var(--lf-edge); }
+    html.lf body .status-tile.active { background:var(--df-grad-b) !important; color:#fff !important; border-color:transparent !important; box-shadow:0 8px 18px rgb(37 99 235 / .35) !important; }
+    html.lf body .kas-hero, html.lf body .est-summary { background:var(--df-grad-b) !important; box-shadow:0 14px 28px rgb(37 99 235 / .3) !important; }
+    html.lf body .kas-tile:nth-of-type(4n+1) { background:linear-gradient(135deg,rgb(37 99 235 / .16),#fff) !important; }
+    html.lf body .kas-tile:nth-of-type(4n+2) { background:linear-gradient(135deg,rgb(6 182 212 / .18),#fff) !important; }
+    html.lf body .kas-tile:nth-of-type(4n+3) { background:linear-gradient(135deg,rgb(16 185 129 / .18),#fff) !important; }
+    html.lf body .kas-tile:nth-of-type(4n) { background:linear-gradient(135deg,rgb(99 102 241 / .16),#fff) !important; }
+    html.lf body .kas-tile, html.lf body .oh-card, html.lf body .kas-entry, html.lf body .est-card, html.lf body .cust-row { border:1px solid var(--lf-edge) !important; box-shadow:0 6px 16px rgb(37 99 235 / .08) !important; }
+    html.lf body #detail-screen, html.lf body #kas-hari-screen, html.lf body #estimasi-screen, html.lf body #cust-screen, html.lf body #gk-screen, html.lf body #arsip-screen, html.lf body #stats-screen {
+      background:
+        radial-gradient(60% 28% at 100% 0%, rgb(34 211 238 / .18), transparent 70%),
+        radial-gradient(70% 34% at 0% 55%, rgb(59 130 246 / .12), transparent 70%),
+        linear-gradient(180deg,#f5f8ff,#e6eefc) !important;
+    }
+    html.lf body .bottom-nav {
+      background:linear-gradient(135deg,#1e3a8a,#2563eb 60%,#0891b2); border:1px solid rgb(255 255 255 / .25); border-radius:30px;
+      box-shadow:0 14px 30px rgb(37 99 235 / .4), inset 0 1px 0 rgb(255 255 255 / .3);
+    }
+    html.lf body .bottom-nav > button { color:#cfe0ff; border-radius:24px; }
+    html.lf body .bottom-nav > button.opacity-100 { background:rgb(255 255 255 / .22); color:#fff; box-shadow:inset 0 0 0 1px rgb(255 255 255 / .4), 0 4px 12px rgb(0 0 0 / .15); }
+    html.lf body #floating-lanjut-btn { background:var(--df-grad-b) !important; box-shadow:0 12px 24px rgb(37 99 235 / .4) !important; }
+    html.lf body button.bg-\[color\:var\(--p\)\], html.lf body .cust-btn, html.lf body .pm-btn-main { background-image:var(--df-grad-b); }
+    html.lf body :is(input,select,textarea):focus { border-color:#06b6d4 !important; box-shadow:0 0 0 3px rgb(6 182 212 / .18) !important; outline:none; }
+    html.lf body input[type="checkbox"], html.lf body input[type="radio"] { accent-color:#2563eb; }
+  }
+  </style>
 </head>
 <body>
   <!-- Pemanasan Tailwind: semua kelas dibuat sejak awal agar pop-up pertama tidak tampil polos lalu berubah (kedip) -->
@@ -8162,6 +8405,8 @@
     }
     // ----- Tema warna -----
     var THEMES = {
+      light:    { name: 'Light Finance', p: '#2563eb', pd: '#1d4ed8', pdd: '#1e3a8a', pm: '#06b6d4', pa: '#34d399', t1: '#eef4ff', t2: '#dbe7ff', bg: '#f5f8ff', bg2: '#e3ecfb' },
+      dark:     { name: 'Dark Finance', p: '#3b82f6', pd: '#60a5fa', pdd: '#1d4ed8', pm: '#22d3ee', pa: '#34d399', t1: '#13204a', t2: '#1b2b60', bg: '#0a1128', bg2: '#070d1f' },
       laut:     { name: 'Biru Laut',   p: '#3b6ea5', pd: '#2f5b8a', pdd: '#23466b', pm: '#4e7fb3', pa: '#89b4de', t1: '#eef3f8', t2: '#dce6f1', bg: '#f1f4f8', bg2: '#dce3eb' },
       lavender: { name: 'Lavender',    p: '#7459b8', pd: '#5c4496', pdd: '#3f2e6b', pm: '#8f78cc', pa: '#bfb0e6', t1: '#f3f0fa', t2: '#e2dcf3', bg: '#f6f4fb', bg2: '#e4def1' },
       zamrud:   { name: 'Zamrud',      p: '#2a8c7e', pd: '#1f7266', pdd: '#14504a', pm: '#43a698', pa: '#92d3c8', t1: '#eef7f5', t2: '#d6ebe7', bg: '#f1f8f6', bg2: '#d9eae6' },
@@ -8170,7 +8415,10 @@
       indigo:   { name: 'Indigo',      p: '#4753b0', pd: '#37418f', pdd: '#232b63', pm: '#626dc7', pa: '#a2abe8', t1: '#eff0fa', t2: '#dadef2', bg: '#f3f4fb', bg2: '#dfe1f0' }
     };
     function applyTheme(key) {
-      var t = THEMES[key] || THEMES.laut, st = document.documentElement.style;
+      var t = THEMES[key] || THEMES.dark, st = document.documentElement.style;
+      var tk = THEMES[key] ? key : 'dark';
+      document.documentElement.classList.toggle('df', tk === 'dark');
+      document.documentElement.classList.toggle('lf', tk === 'light');
       Object.keys(t).forEach(function (k) {
         if (k === 'name') return;
         var h = t[k];
@@ -8188,7 +8436,7 @@
       try { if (window.AndroidPrinter && typeof window.AndroidPrinter.setStatusBarColor === 'function') window.AndroidPrinter.setStatusBarColor(t.p); } catch (e) {}
     }
     function themeGridHtml() {
-      var cur = state.meta.theme || 'laut';
+      var cur = state.meta.theme || 'dark';
       return Object.keys(THEMES).map(function (k) {
         var t = THEMES[k], on = k === cur;
         return '<button type="button" onclick="setTheme(\'' + k + '\')" class="flex flex-col items-center gap-1 p-1.5 rounded-xl bg-white" style="border:2px solid ' + (on ? t.p : '#e2e8f0') + '">' +
