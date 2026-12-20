@@ -514,7 +514,8 @@
     .est-meta span { font-size: 11px; color: #64748b; }
     .est-price { font-size: 16px; font-weight: 800; color: #0f172a; }
     .est-time { font-size: 11px; color: #64748b; margin-top: 3px; }
-    .est-badge { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .est-badge { padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      box-shadow: inset 2px 2px 4px rgb(15 23 42 / .16), inset -2px -2px 4px rgb(255 255 255 / .95); }
     .est-empty { margin-top: 12px; padding: 24px 18px; border-radius: 28px; text-align: center; display: flex; flex-direction: column; gap: 10px; }
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
       .est-glass, .est-card, .est-step, .est-select { background: rgb(255 255 255 / .95); }
@@ -555,6 +556,12 @@
     .oh-lbl { font-size: 9.5px; font-weight: 700; color: #64748b; margin-bottom: 2px; letter-spacing: .01em; }
     .oh-prod { font-size: 11px; color: #334155; display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; border-radius: 15px; background: rgb(255 255 255 / .6); }
     .oh-total { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 800; color: #be123c; background: rgb(244 63 94 / .1); }
+    /* Gaya inset (cekung) untuk kotak tanggal, produk, dan total di Order Hari Ini. Hanya tampilan. */
+    .oh-chip, .oh-prod, .oh-total { border-color: transparent;
+      box-shadow: inset 3px 3px 6px rgb(15 23 42 / .13), inset -3px -3px 6px rgb(255 255 255 / .95); }
+    .oh-chip { background: rgb(var(--p-rgb) / .07); }
+    .oh-prod { background: rgb(var(--p-rgb) / .05); }
+    .oh-total { box-shadow: inset 3px 3px 6px rgb(190 18 60 / .18), inset -3px -3px 6px rgb(255 255 255 / .95); }
     .oh-empty { margin-top: 6px; padding: 28px 18px; text-align: center; font-size: 14px; color: #64748b; border-radius: 28px;
       background: rgb(255 255 255 / .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi); }
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .oh-card, .oh-empty { background: rgb(255 255 255 / .95); } }
@@ -830,27 +837,30 @@
   @media screen {
     html.cl {
       color-scheme: light;
+      --cl-rgb:47 95 224; --cl-d1:15 40 140; --cl-d2:10 30 120; --cl-d3:30 50 120; --cl-glow:120 160 255;
+      --cl-b1:#5584f2; --cl-b2:#2f5fe0; --cl-b3:#2750d0; --cl-bg1:#f1f4fc; --cl-bg2:#e3eaf8;
+      --cl-nav1:#7d8bb5; --cl-nav2:#4a5a96; --cl-nav3:#7f93c9; --cl-nav4:#3f58a6; --cl-scroll:#b9c7ee; --cl-ph:#8a96bb; --cl-side:#0f2a78;
       --cl-tx:#1f2d5c; --cl-mu:#6674a0;
       --cl-face:linear-gradient(180deg,#ffffff 0%,#f1f4fb 100%);
-      --cl-hi:inset 0 2px 0 rgb(255 255 255 / .95), inset 0 -3px 6px rgb(47 95 224 / .07);
-      --cl-sh:0 14px 26px rgb(47 95 224 / .16), 0 3px 6px rgb(47 95 224 / .10);
-      --cl-sh-sm:0 8px 16px rgb(47 95 224 / .13), 0 2px 4px rgb(47 95 224 / .08);
+      --cl-hi:inset 0 2px 0 rgb(255 255 255 / .95), inset 0 -3px 6px rgb(var(--cl-rgb) / .07);
+      --cl-sh:0 14px 26px rgb(var(--cl-rgb) / .16), 0 3px 6px rgb(var(--cl-rgb) / .10);
+      --cl-sh-sm:0 8px 16px rgb(var(--cl-rgb) / .13), 0 2px 4px rgb(var(--cl-rgb) / .08);
       --cl-inset:#e8edf7;
-      --cl-inset-sh:inset 0 3px 6px rgb(47 95 224 / .14), inset 0 -2px 0 rgb(255 255 255 / .9);
-      --cl-btn:linear-gradient(180deg,#5584f2 0%,#2f5fe0 55%,#2750d0 100%);
-      --cl-btn-sh:0 10px 20px rgb(47 95 224 / .38), inset 0 2px 0 rgb(255 255 255 / .4), inset 0 -3px 6px rgb(15 40 140 / .25);
-      background:#e3eaf8 !important;
+      --cl-inset-sh:inset 0 3px 6px rgb(var(--cl-rgb) / .14), inset 0 -2px 0 rgb(255 255 255 / .9);
+      --cl-btn:linear-gradient(180deg,var(--cl-b1) 0%,var(--cl-b2) 55%,var(--cl-b3) 100%);
+      --cl-btn-sh:0 10px 20px rgb(var(--cl-rgb) / .38), inset 0 2px 0 rgb(255 255 255 / .4), inset 0 -3px 6px rgb(var(--cl-d1) / .25);
+      background:var(--cl-bg2) !important;
     }
     html.cl body { font-family:'Nunito','Inter',sans-serif; color:var(--cl-tx); }
     html.cl body::before {
       background:
-        radial-gradient(60% 28% at 100% 0%, rgb(120 160 255 / .22), transparent 70%),
-        radial-gradient(70% 34% at 0% 60%, rgb(47 95 224 / .10), transparent 70%),
-        linear-gradient(180deg,#f1f4fc,#e3eaf8) !important;
+        radial-gradient(60% 28% at 100% 0%, rgb(var(--cl-glow) / .22), transparent 70%),
+        radial-gradient(70% 34% at 0% 60%, rgb(var(--cl-rgb) / .10), transparent 70%),
+        linear-gradient(180deg,var(--cl-bg1),var(--cl-bg2)) !important;
     }
 
     /* Header */
-    html.cl body .app-shell > header { background:rgb(241 244 252 / .94) !important; border:0 !important; border-radius:0 0 28px 28px; box-shadow:0 10px 22px rgb(47 95 224 / .12), inset 0 -2px 0 rgb(255 255 255 / .9) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+    html.cl body .app-shell > header { background:rgb(241 244 252 / .94) !important; border:0 !important; border-radius:0 0 28px 28px; box-shadow:0 10px 22px rgb(var(--cl-rgb) / .12), inset 0 -2px 0 rgb(255 255 255 / .9) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
 
     /* Kartu timbul */
     html.cl body .card-box, html.cl body #tab-home .card-box, html.cl body main > .card-box {
@@ -863,7 +873,7 @@
 
     /* Ikon bulat biru timbul */
     html.cl body .icon-3d-plate { border:0; background:var(--cl-btn); box-shadow:var(--cl-btn-sh); }
-    html.cl body .icon-3d-plate svg { color:#fff !important; stroke:#fff; filter:drop-shadow(0 1px 1px rgb(10 30 120 / .35)); }
+    html.cl body .icon-3d-plate svg { color:#fff !important; stroke:#fff; filter:drop-shadow(0 1px 1px rgb(var(--cl-d2) / .35)); }
 
     /* Tile status */
     html.cl body .status-tile { background:var(--cl-face); border:0; box-shadow:var(--cl-sh-sm), var(--cl-hi); color:var(--cl-tx); }
@@ -880,20 +890,20 @@
     html.cl body .est-step.active, html.cl body .est-step[aria-pressed="true"] { background:var(--cl-btn) !important; color:#fff !important; box-shadow:var(--cl-btn-sh) !important; }
     html.cl body .oh-name, html.cl body .est-name, html.cl body .pm-name { color:var(--cl-tx) !important; }
     html.cl body .oh-dates, html.cl body .est-meta, html.cl body .kas-desc, html.cl body .oh-count, html.cl body .pm-meta, html.cl body .pm-count { color:var(--cl-mu) !important; }
-    html.cl body .dt-item { border-top-color:rgb(47 95 224 / .10); }
+    html.cl body .dt-item { border-top-color:rgb(var(--cl-rgb) / .10); }
 
     /* Layar penuh */
     html.cl body #detail-screen, html.cl body #kas-hari-screen, html.cl body #estimasi-screen, html.cl body #cust-screen, html.cl body #gk-screen, html.cl body #arsip-screen, html.cl body #stats-screen {
       background:
-        radial-gradient(60% 28% at 100% 0%, rgb(120 160 255 / .20), transparent 70%),
-        linear-gradient(180deg,#f1f4fc,#e3eaf8) !important; color:var(--cl-tx);
+        radial-gradient(60% 28% at 100% 0%, rgb(var(--cl-glow) / .20), transparent 70%),
+        linear-gradient(180deg,var(--cl-bg1),var(--cl-bg2)) !important; color:var(--cl-tx);
     }
-    html.cl body [id$="-screen"] > .bg-white { background:var(--cl-face) !important; border:0 !important; border-radius:0 0 28px 28px; box-shadow:0 10px 22px rgb(47 95 224 / .12) !important; }
+    html.cl body [id$="-screen"] > .bg-white { background:var(--cl-face) !important; border:0 !important; border-radius:0 0 28px 28px; box-shadow:0 10px 22px rgb(var(--cl-rgb) / .12) !important; }
 
     /* Pop-up */
     html.cl body #modal-wrap > div.bg-white, html.cl body #confirm-wrap > div, html.cl body #login-wrap > div {
       background:var(--cl-face) !important; border:0 !important; color:var(--cl-tx);
-      box-shadow:0 24px 50px rgb(30 50 120 / .30), var(--cl-hi) !important;
+      box-shadow:0 24px 50px rgb(var(--cl-d3) / .30), var(--cl-hi) !important;
     }
     html.cl body #modal-wrap:not(.modal-full) > div { border-radius:32px 32px 0 0; }
     html.cl body #confirm-wrap > div, html.cl body #login-wrap > div { border-radius:32px !important; }
@@ -903,26 +913,26 @@
     /* Navigasi bawah mengambang */
     html.cl body .bottom-nav {
       background:var(--cl-face); border:0; border-radius:34px;
-      box-shadow:0 16px 32px rgb(47 95 224 / .22), 0 3px 6px rgb(47 95 224 / .10), var(--cl-hi);
+      box-shadow:0 16px 32px rgb(var(--cl-rgb) / .22), 0 3px 6px rgb(var(--cl-rgb) / .10), var(--cl-hi);
       -webkit-backdrop-filter:none; backdrop-filter:none;
     }
-    html.cl body .bottom-nav > button { color:#7d8bb5; border-radius:26px; }
+    html.cl body .bottom-nav > button { color:var(--cl-nav1); border-radius:26px; }
     html.cl body .bottom-nav > button.opacity-100 { background:var(--cl-btn); color:#fff; box-shadow:var(--cl-btn-sh); }
     /* Ikon & label navigasi: SVG aslinya putih, jadi diwarnai biru agar terlihat di latar putih */
-    html.cl body .bottom-nav > button.opacity-80 { opacity:1; color:#4a5a96; }
-    html.cl body .bottom-nav > button:not(.opacity-100) .nav-3d-svg :is(path,circle,rect,ellipse,polygon) { fill:#7f93c9 !important; }
-    html.cl body .bottom-nav > button:not(.opacity-100) .nav-3d-svg path:first-of-type { fill:#3f58a6 !important; }
-    html.cl body .bottom-nav > button:not(.opacity-100) .nav-3d-svg [stroke="#ffffff"] { stroke:#3f58a6 !important; }
+    html.cl body .bottom-nav > button.opacity-80 { opacity:1; color:var(--cl-nav2); }
+    html.cl body .bottom-nav > button:not(.opacity-100) .nav-3d-svg :is(path,circle,rect,ellipse,polygon) { fill:var(--cl-nav3) !important; }
+    html.cl body .bottom-nav > button:not(.opacity-100) .nav-3d-svg path:first-of-type { fill:var(--cl-nav4) !important; }
+    html.cl body .bottom-nav > button:not(.opacity-100) .nav-3d-svg [stroke="#ffffff"] { stroke:var(--cl-nav4) !important; }
     html.cl body .bottom-nav > button:not(.opacity-100) .nav-3d-svg path[stroke] { fill:none !important; }
-    html.cl body .bottom-nav > button.opacity-100 .nav-3d-badge { filter:drop-shadow(0 2px 2px rgb(10 30 120 / .35)); }
+    html.cl body .bottom-nav > button.opacity-100 .nav-3d-badge { filter:drop-shadow(0 2px 2px rgb(var(--cl-d2) / .35)); }
     html.cl body .bottom-nav > button .text-\[11px\] { font-weight:800; }
     html.cl body #floating-lanjut-btn { background:var(--cl-btn) !important; box-shadow:var(--cl-btn-sh) !important; border-radius:999px !important; }
 
     /* Tombol utama berbentuk pil */
     html.cl body button.bg-\[color\:var\(--p\)\], html.cl body button.bg-\[color\:var\(--pd\)\], html.cl body button.bg-\[color\:var\(--pdd\)\], html.cl body .cust-btn, html.cl body .pm-btn-main {
-      background-image:var(--cl-btn); background-color:#2f5fe0 !important; color:#fff; border:0 !important; border-radius:999px; box-shadow:var(--cl-btn-sh) !important;
+      background-image:var(--cl-btn); background-color:var(--cl-b2) !important; color:#fff; border:0 !important; border-radius:999px; box-shadow:var(--cl-btn-sh) !important;
     }
-    html.cl body button.bg-\[color\:var\(--p\)\]:active, html.cl body button.bg-\[color\:var\(--pd\)\]:active, html.cl body .cust-btn:active, html.cl body .pm-btn-main:active { box-shadow:inset 0 3px 8px rgb(10 30 120 / .45) !important; }
+    html.cl body button.bg-\[color\:var\(--p\)\]:active, html.cl body button.bg-\[color\:var\(--pd\)\]:active, html.cl body .cust-btn:active, html.cl body .pm-btn-main:active { box-shadow:inset 0 3px 8px rgb(var(--cl-d2) / .45) !important; }
     html.cl body .pm-btn-ghost { background:var(--cl-face); color:var(--cl-tx); box-shadow:var(--cl-sh-sm), var(--cl-hi); border:0; border-radius:999px; }
 
     /* Input masuk (inset) berbentuk pil */
@@ -931,32 +941,59 @@
       background-color:var(--cl-inset) !important; color:var(--cl-tx) !important; border:0 !important; border-radius:999px; box-shadow:var(--cl-inset-sh) !important;
     }
     html.cl body textarea, html.cl body .dt-note { border-radius:20px; }
-    html.cl body :is(input,select,textarea):focus, html.cl body .pm-in:focus, html.cl body .fm-wrap input:focus { box-shadow:var(--cl-inset-sh), 0 0 0 3px rgb(47 95 224 / .25) !important; outline:none; }
-    html.cl body ::placeholder { color:#8a96bb !important; opacity:1; }
-    html.cl body input[type="checkbox"], html.cl body input[type="radio"] { accent-color:#2f5fe0; }
+    html.cl body :is(input,select,textarea):focus, html.cl body .pm-in:focus, html.cl body .fm-wrap input:focus { box-shadow:var(--cl-inset-sh), 0 0 0 3px rgb(var(--cl-rgb) / .25) !important; outline:none; }
+    html.cl body ::placeholder { color:var(--cl-ph) !important; opacity:1; }
+    html.cl body input[type="checkbox"], html.cl body input[type="radio"] { accent-color:var(--cl-b2); }
 
     /* Teks & bayangan umum */
     html.cl body .text-slate-900, html.cl body .text-slate-800, html.cl body .text-slate-700 { color:var(--cl-tx); }
     html.cl body .text-slate-600, html.cl body .text-slate-500 { color:var(--cl-mu); }
     html.cl body .shadow, html.cl body .shadow-sm, html.cl body .shadow-lg, html.cl body .shadow-2xl { box-shadow:var(--cl-sh-sm); }
-    html.cl ::selection { background:rgb(47 95 224 / .25); }
-    html.cl * { scrollbar-width:thin; scrollbar-color:#b9c7ee transparent; }
+    html.cl ::selection { background:rgb(var(--cl-rgb) / .25); }
+    html.cl * { scrollbar-width:thin; scrollbar-color:var(--cl-scroll) transparent; }
 
     /* Ikon mahkota di dashboard */
     html.cl body #ql-tile { background:var(--cl-btn); border:0; box-shadow:var(--cl-btn-sh); }
-    html.cl body #ql-tile svg { color:#fff; filter:drop-shadow(0 1px 1px rgb(10 30 120 / .4)); }
+    html.cl body #ql-tile svg { color:#fff; filter:drop-shadow(0 1px 1px rgb(var(--cl-d2) / .4)); }
 
     /* Grafik: kartu timbul, pengalih masuk, kotak statistik timbul */
     html.cl body #hm-bar > div { background:var(--cl-face) !important; border:0 !important; border-radius:26px; box-shadow:var(--cl-sh), var(--cl-hi); }
     html.cl body #hm-bar .bg-slate-100 { background:var(--cl-inset); box-shadow:var(--cl-inset-sh); border-radius:999px; }
     html.cl body #hm-bar .bg-slate-100 > button { border-radius:999px; }
     html.cl body #hm-bar .bg-slate-50 { background:var(--cl-face); border:0; border-radius:18px; box-shadow:var(--cl-sh-sm), var(--cl-hi); }
-    html.cl body #hm-box [onclick^="hmPick"] { box-shadow:0 3px 6px rgb(47 95 224 / .20), inset 0 1.5px 0 rgb(255 255 255 / .7); }
+    html.cl body #hm-box [onclick^="hmPick"] { box-shadow:0 3px 6px rgb(var(--cl-rgb) / .20), inset 0 1.5px 0 rgb(255 255 255 / .7); }
 
     /* Preview struk tetap seperti kertas termal */
     html.cl #print-area, html.cl #print-area * { color:#0f172a; box-shadow:none !important; font-family:monospace; }
     html.cl #print-area .bg-white, html.cl #print-area { background:#fff !important; }
   }
+  </style>
+  <style id="clay-laut">
+  /* ===== Clay 3D untuk tema Biru Laut: desain Clay yang sama, hanya palet warnanya diganti ===== */
+  @media screen {
+    html.cl.cl-laut {
+      --cl-rgb:59 110 165; --cl-d1:20 45 80; --cl-d2:18 40 75; --cl-d3:30 55 90; --cl-glow:137 180 222;
+      --cl-b1:#5a8cc2; --cl-b2:#3b6ea5; --cl-b3:#2f5b8a; --cl-bg1:#f1f4f8; --cl-bg2:#dfe6ee;
+      --cl-nav1:#7f93ab; --cl-nav2:#4a6280; --cl-nav3:#8aa0b8; --cl-nav4:#3f5a7a; --cl-scroll:#b7c6d8; --cl-ph:#8b9bb0; --cl-side:#0e2a46;
+      --cl-tx:#1f3550; --cl-mu:#64768c;
+      --cl-face:linear-gradient(180deg,#ffffff 0%,#f1f5f9 100%);
+      --cl-inset:#e5ebf2;
+    }
+  }
+  </style>
+  <style id="stats-inset">
+  /* ===== Gaya inset (cekung) di Statistik & Grafik Order. Label tanggal tidak diubah. Hanya tampilan. ===== */
+  #stats-screen { --si-sh: inset 3px 3px 6px rgb(15 23 42 / .12), inset -3px -3px 6px rgb(255 255 255 / .95); }
+  /* Kotak angka ringkasan, total, statistik grafik, dan kotak detail */
+  #stats-screen #stats-sum .p-2, #stats-screen #stats-total .p-2,
+  #stats-screen #hm-bar .bg-slate-50, #stats-screen #hm-box .bg-slate-50, #stats-screen #hm-kg .bg-slate-50 { box-shadow: var(--si-sh); border-color: transparent; }
+  /* Pengalih (Batang/Garis, Omset/Berat) dan tombol tab/navigasi yang tidak aktif */
+  #stats-screen div.bg-slate-100, #stats-screen button.bg-slate-100 { box-shadow: var(--si-sh); }
+  /* Area grafik */
+  #stats-screen #hm-bar svg, #stats-screen #hm-kg svg { box-sizing: border-box; padding: 6px; border-radius: 16px; background: rgb(var(--p-rgb) / .04); box-shadow: var(--si-sh); }
+  /* Tema Clay 3D dan Biru Laut: kotak statistik ikut cekung (sebelumnya timbul) */
+  html.cl #stats-screen #hm-bar .bg-slate-50, html.cl #stats-screen #hm-box .bg-slate-50, html.cl #stats-screen #hm-kg .bg-slate-50,
+  html.cl #stats-screen button.bg-slate-100 { background: var(--cl-inset); box-shadow: var(--cl-inset-sh); }
   </style>
   <style id="lf-3d-buttons">
   /* ===== Light Finance: semua tombol 3D timbul (hanya tampilan) ===== */
@@ -3650,19 +3687,19 @@
     }
 
     // ===== Grafik 3D (hanya saat tema Clay 3D aktif; tema lain tetap grafik datar) =====
-    function hmIsClay() { try { return document.documentElement.classList.contains('cl'); } catch (e) { return false; } }
+    function hmIsClay() { return false; } // grafik 3D dimatikan: semua tema memakai grafik datar bergradasi
     function hmClayDefs() {
       return '<linearGradient id="hmcF" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--pm)"/><stop offset=".55" style="stop-color:var(--p)"/><stop offset="1" style="stop-color:var(--pd)"/></linearGradient>' +
         '<linearGradient id="hmcS" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--pd)"/><stop offset="1" style="stop-color:var(--pdd)"/></linearGradient>' +
         '<linearGradient id="hmcT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--pa)"/><stop offset="1" stop-color="#ffffff"/></linearGradient>' +
         '<radialGradient id="hmcB" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" style="stop-color:var(--pm)"/><stop offset="1" style="stop-color:var(--pdd)"/></radialGradient>' +
-        '<filter id="hmcSh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="2.5" stdDeviation="1.8" flood-color="#2f5fe0" flood-opacity=".35"/></filter>';
+        '<filter id="hmcSh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="2.5" stdDeviation="1.8" style="flood-color:var(--p)" flood-opacity=".35"/></filter>';
     }
     function hmClayBar(x, bw, by, base, hot) {
       var d = Math.min(5, Math.max(2.5, bw * 0.22)), dy = d * 0.8, hgt = Math.max(1, base - by);
       var front = hot ? 'style="fill:var(--pdd)"' : 'fill="url(#hmcF)"';
-      var side = hot ? 'fill="#0f2a78"' : 'fill="url(#hmcS)"';
-      return '<ellipse cx="' + (x + bw / 2 + d / 2) + '" cy="' + (base + 1.5) + '" rx="' + (bw / 2 + d + 1) + '" ry="2.2" fill="#2f5fe0" opacity="0.18"/>' +
+      var side = hot ? 'style="fill:var(--cl-side,#0f2a78)"' : 'fill="url(#hmcS)"';
+      return '<ellipse cx="' + (x + bw / 2 + d / 2) + '" cy="' + (base + 1.5) + '" rx="' + (bw / 2 + d + 1) + '" ry="2.2" style="fill:var(--p)" opacity="0.18"/>' +
         '<g filter="url(#hmcSh)">' +
         '<rect x="' + x + '" y="' + by + '" width="' + bw + '" height="' + hgt + '" rx="1.6" ' + front + '/>' +
         '<polygon points="' + (x + bw) + ',' + by + ' ' + (x + bw + d) + ',' + (by - dy) + ' ' + (x + bw + d) + ',' + (base - dy) + ' ' + (x + bw) + ',' + base + '" ' + side + '/>' +
@@ -3719,7 +3756,7 @@
       var bw = Math.min(28, slot * 0.66);
       if (hmIsClay()) bw = Math.min(24, slot * 0.58);
       var y = function (v) { return T + ph - v / top * ph; };
-      var svg = '<defs><linearGradient id="hmg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--p)"/><stop offset="1" style="stop-color:var(--pa)"/></linearGradient>' + (hmIsClay() ? hmClayDefs() : '') + '</defs>';
+      var svg = '<defs><linearGradient id="hmg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--p)"/><stop offset="1" style="stop-color:var(--pa)"/></linearGradient><linearGradient id="hmgs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--pdd)"/><stop offset="1" style="stop-color:var(--pm)"/></linearGradient>' + (hmIsClay() ? hmClayDefs() : '') + '</defs>';
       for (var t = 0; t <= ticks; t++) {
         var gy = y(step * t);
         svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + gy + '" y2="' + gy + '" stroke="' + (t ? '#eef2f7' : '#cbd5e1') + '"/>' +
@@ -3733,7 +3770,7 @@
           var h = Math.max(2, c.v / top * ph), r = Math.min(3, bw / 2, h), by = T + ph - h;
           if (hmIsClay()) { svg += hmClayBar(x, bw, by, T + ph, isSel || isToday); } else {
             svg += '<path d="M' + x + ' ' + (T + ph) + 'V' + (by + r) + 'Q' + x + ' ' + by + ' ' + (x + r) + ' ' + by + 'H' + (x + bw - r) + 'Q' + (x + bw) + ' ' + by + ' ' + (x + bw) + ' ' + (by + r) + 'V' + (T + ph) + 'Z" ' +
-            (isSel || isToday ? 'style="fill:var(--pdd)"' : 'fill="url(#hmg)"') + '/>';
+            (isSel || isToday ? 'fill="url(#hmgs)"' : 'fill="url(#hmg)"') + '/>';
           }
           if (n <= 12) svg += '<text x="' + cx + '" y="' + (by - 4 - (hmIsClay() ? 4 : 0)) + '" text-anchor="middle" font-size="8.5" font-weight="600" fill="#475569">' + hmShort(c.v) + '</text>';
         }
@@ -3748,7 +3785,7 @@
         var pts = list.slice(0, last + 1).map(function (c, i) { return X(i) + ' ' + y(c.v); }).join(' L');
         svg += '<path d="M' + pts + ' L' + X(last) + ' ' + (T + ph) + ' L' + X(0) + ' ' + (T + ph) + 'Z" style="fill:var(--p)" opacity="0.13"/>' +
           (hmIsClay()
-            ? '<path d="M' + pts + '" fill="none" stroke="#2f5fe0" opacity="0.25" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 3.5)"/>' +
+            ? '<path d="M' + pts + '" fill="none" style="stroke:var(--p)" opacity="0.25" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 3.5)"/>' +
               '<path d="M' + pts + '" fill="none" style="stroke:var(--p)" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" filter="url(#hmcSh)"/>' +
               '<path d="M' + pts + '" fill="none" stroke="#ffffff" opacity="0.45" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 -0.9)"/>'
             : '<path d="M' + pts + '" fill="none" style="stroke:var(--p)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>');
@@ -3863,7 +3900,7 @@
       var bw = Math.min(28, slot * 0.66);
       if (hmIsClay()) bw = Math.min(24, slot * 0.58);
       var yy = function (v) { return T + ph - v / top * ph; };
-      var svg = '<defs><linearGradient id="kgg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--p)"/><stop offset="1" style="stop-color:var(--pa)"/></linearGradient>' + (hmIsClay() ? hmClayDefs() : '') + '</defs>';
+      var svg = '<defs><linearGradient id="kgg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--p)"/><stop offset="1" style="stop-color:var(--pa)"/></linearGradient><linearGradient id="kgs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--pdd)"/><stop offset="1" style="stop-color:var(--pm)"/></linearGradient>' + (hmIsClay() ? hmClayDefs() : '') + '</defs>';
       for (var t = 0; t <= ticks; t++) {
         var gy = yy(step * t);
         svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + gy + '" y2="' + gy + '" stroke="' + (t ? '#eef2f7' : '#cbd5e1') + '"/>' +
@@ -3882,7 +3919,7 @@
           var h = Math.max(2, c.v / top * ph), r = Math.min(3, bw / 2, h), by = T + ph - h;
           if (hmIsClay()) { svg += hmClayBar(x, bw, by, T + ph, isSel || isToday); } else {
             svg += '<path d="M' + x + ' ' + (T + ph) + 'V' + (by + r) + 'Q' + x + ' ' + by + ' ' + (x + r) + ' ' + by + 'H' + (x + bw - r) + 'Q' + (x + bw) + ' ' + by + ' ' + (x + bw) + ' ' + (by + r) + 'V' + (T + ph) + 'Z" ' +
-            (isSel || isToday ? 'style="fill:var(--pdd)"' : 'fill="url(#kgg)"') + '/>';
+            (isSel || isToday ? 'fill="url(#kgs)"' : 'fill="url(#kgg)"') + '/>';
           }
           svg += kgLbl(cx, by - 3 - (hmIsClay() ? 4 : 0), c.v);
         }
@@ -3896,7 +3933,7 @@
         var pts = list.slice(0, last + 1).map(function (c, i) { return X(i) + ' ' + yy(c.v); }).join(' L');
         svg += '<path d="M' + pts + ' L' + X(last) + ' ' + (T + ph) + ' L' + X(0) + ' ' + (T + ph) + 'Z" style="fill:var(--p)" opacity="0.13"/>' +
           (hmIsClay()
-            ? '<path d="M' + pts + '" fill="none" stroke="#2f5fe0" opacity="0.25" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 3.5)"/>' +
+            ? '<path d="M' + pts + '" fill="none" style="stroke:var(--p)" opacity="0.25" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 3.5)"/>' +
               '<path d="M' + pts + '" fill="none" style="stroke:var(--p)" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" filter="url(#hmcSh)"/>' +
               '<path d="M' + pts + '" fill="none" stroke="#ffffff" opacity="0.45" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 -0.9)"/>'
             : '<path d="M' + pts + '" fill="none" style="stroke:var(--p)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>');
@@ -5522,7 +5559,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v138';
+    var APP_VERSION = 'Q.v139';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i, ev) {
@@ -8528,16 +8565,15 @@
       light:    { name: 'Light Finance', p: '#2563eb', pd: '#1d4ed8', pdd: '#1e3a8a', pm: '#06b6d4', pa: '#34d399', t1: '#eef4ff', t2: '#dbe7ff', bg: '#f5f8ff', bg2: '#e3ecfb' },
       laut:     { name: 'Biru Laut',   p: '#3b6ea5', pd: '#2f5b8a', pdd: '#23466b', pm: '#4e7fb3', pa: '#89b4de', t1: '#eef3f8', t2: '#dce6f1', bg: '#f1f4f8', bg2: '#dce3eb' },
       lavender: { name: 'Lavender',    p: '#7459b8', pd: '#5c4496', pdd: '#3f2e6b', pm: '#8f78cc', pa: '#bfb0e6', t1: '#f3f0fa', t2: '#e2dcf3', bg: '#f6f4fb', bg2: '#e4def1' },
-      zamrud:   { name: 'Zamrud',      p: '#2a8c7e', pd: '#1f7266', pdd: '#14504a', pm: '#43a698', pa: '#92d3c8', t1: '#eef7f5', t2: '#d6ebe7', bg: '#f1f8f6', bg2: '#d9eae6' },
       mawar:    { name: 'Hitam',       p: '#1f1f1f', pd: '#000000', pdd: '#000000', pm: '#3a3a3a', pa: '#9a9a9a', t1: '#f2f2f2', t2: '#e2e2e2', bg: '#f5f5f5', bg2: '#e1e1e1' },
-      jingga:   { name: 'Jingga',      p: '#d0693a', pd: '#b0522a', pdd: '#7a3419', pm: '#e08a5e', pa: '#f2c0a2', t1: '#fcf3ed', t2: '#f4dfd0', bg: '#fdf6f1', bg2: '#efdfd3' },
       indigo:   { name: 'Indigo',      p: '#4753b0', pd: '#37418f', pdd: '#232b63', pm: '#626dc7', pa: '#a2abe8', t1: '#eff0fa', t2: '#dadef2', bg: '#f3f4fb', bg2: '#dfe1f0' }
     };
     function applyTheme(key) {
       var t = THEMES[key] || THEMES.light, st = document.documentElement.style;
       var tk = THEMES[key] ? key : 'light';
       document.documentElement.classList.toggle('lf', tk === 'light');
-      document.documentElement.classList.toggle('cl', tk === 'clay');
+      document.documentElement.classList.toggle('cl', tk === 'clay' || tk === 'laut');
+      document.documentElement.classList.toggle('cl-laut', tk === 'laut');
       Object.keys(t).forEach(function (k) {
         if (k === 'name') return;
         var h = t[k];
