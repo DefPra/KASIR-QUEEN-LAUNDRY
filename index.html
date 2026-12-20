@@ -14,7 +14,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
   <style>
     .role-staff .owner-only{display:none!important}
     :root{--p:#3b6ea5;--p-rgb:59 110 165;--pd:#2f5b8a;--pd-rgb:47 91 138;--pdd:#23466b;--pdd-rgb:35 70 107;--pm:#4e7fb3;--pm-rgb:78 127 179;--pa:#89b4de;--pa-rgb:137 180 222;--t1:#eef3f8;--t1-rgb:238 243 248;--t2:#dce6f1;--t2-rgb:220 230 241;--bg:#f1f4f8;--bg-rgb:241 244 248;--bg2:#dce3eb;--bg2-rgb:220 227 235}
@@ -31,6 +31,8 @@
       color: #1e293b;
       overflow-x: hidden;
     }
+    /* Font seragam (Inter) di seluruh tampilan, sama seperti Statistik & Grafik Order */
+    button, input, select, textarea { font-family: inherit; }
     #ui-outlet {
       background-image: linear-gradient(100deg, var(--pdd) 0%, var(--p) 38%, var(--t2) 50%, var(--p) 62%, var(--pdd) 100%) !important;
       background-size: 250% 100%;
@@ -851,7 +853,7 @@
       --cl-btn-sh:0 10px 20px rgb(var(--cl-rgb) / .38), inset 0 2px 0 rgb(255 255 255 / .4), inset 0 -3px 6px rgb(var(--cl-d1) / .25);
       background:var(--cl-bg2) !important;
     }
-    html.cl body { font-family:'Nunito','Inter',sans-serif; color:var(--cl-tx); }
+    html.cl body { font-family:'Inter',sans-serif; color:var(--cl-tx); }
     html.cl body::before {
       background:
         radial-gradient(60% 28% at 100% 0%, rgb(var(--cl-glow) / .22), transparent 70%),
@@ -5559,7 +5561,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v139';
+    var APP_VERSION = 'Q.v140';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i, ev) {
