@@ -1029,6 +1029,58 @@
     html.lf #print-area button { box-shadow:none !important; }
   }
   </style>
+  <style id="laptop-mode">
+  /* ===== Mode laptop (layar >= 900px): menu pindah ke kiri, isi memakai ruang kanan. Tampilan HP tidak berubah ===== */
+  @media screen and (min-width: 900px) {
+    :root {
+      --lap-side: 224px;
+      --lap-w: min(1120px, calc(100vw - var(--lap-side) - 32px));
+      --lap-x: calc(var(--lap-side) + (100vw - var(--lap-side) - var(--lap-w)) / 2);
+      --lap-sw: min(820px, calc(100vw - var(--lap-side) - 32px));
+      --lap-sx: calc(var(--lap-side) + (100vw - var(--lap-side) - var(--lap-sw)) / 2);
+      --lap-cx: calc(var(--lap-side) + (100vw - var(--lap-side)) / 2);
+    }
+    .app-shell { max-width: none !important; width: var(--lap-w) !important; margin: 0 0 0 var(--lap-x) !important; padding-bottom: 32px !important; }
+
+    /* Navigasi: dari bawah menjadi menu samping kiri */
+    .bottom-nav {
+      left: 14px !important; top: 14px !important; bottom: 14px !important; right: auto !important;
+      transform: none !important; width: calc(var(--lap-side) - 28px) !important; max-width: none !important;
+      display: flex !important; flex-direction: column; justify-content: flex-start; gap: 8px;
+      padding: 16px 10px !important; border-radius: 28px !important; overflow-y: auto;
+    }
+    .bottom-nav > button {
+      flex: 0 0 auto; flex-direction: row !important; justify-content: flex-start; align-items: center !important;
+      gap: 12px !important; width: 100%; padding: 10px 14px !important; border-radius: 18px !important; text-align: left;
+    }
+    .bottom-nav > button > span:last-child { font-size: 14px !important; }
+
+    /* Layar penuh: tampil sebagai panel di area kanan menu */
+    #detail-screen, #kas-hari-screen, #estimasi-screen, #cust-screen, #gk-screen, #arsip-screen, #stats-screen {
+      left: var(--lap-sx) !important; width: var(--lap-sw) !important; max-width: none !important; transform: none !important;
+      box-shadow: 0 8px 40px rgba(15, 23, 42, .14);
+    }
+    #modal-wrap.modal-full { left: var(--lap-side) !important; }
+    #modal-wrap.modal-full > div { max-width: var(--lap-sw) !important; }
+
+    /* Tab Transaksi, Cari/Ambil, Data Order: kolom isi dibatasi agar nyaman dibaca */
+    #tab-transaksi, #tab-search, #tab-orders { width: 100%; max-width: var(--lap-sw); margin-left: auto; margin-right: auto; }
+    #floating-lanjut-btn { left: var(--lap-cx) !important; bottom: 24px !important; }
+    #toast-area { left: var(--lap-cx) !important; }
+
+    /* Home: dua kolom (ringkasan di kiri, menu di kanan) */
+    #tab-home > div:not(.hidden) {
+      display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 16px; row-gap: 0; align-items: start; padding: 16px !important;
+    }
+    #tab-home > div > * { margin: 0 0 16px 0 !important; }
+    #tab-home > div > #update-banner { grid-column: 1 / -1; grid-row: 1; }
+    #tab-home > div > #staff-bar { grid-column: 1 / -1; grid-row: 2; }
+    #tab-home > div > section:nth-of-type(1) { grid-column: 1; grid-row: 3; }
+    #tab-home > div > section:nth-of-type(2) { grid-column: 1; grid-row: 4; }
+    #tab-home > div > section:nth-of-type(3) { grid-column: 2; grid-row: 3 / span 2; }
+  }
+  </style>
 </head>
 <body>
   <!-- Pemanasan Tailwind: semua kelas dibuat sejak awal agar pop-up pertama tidak tampil polos lalu berubah (kedip) -->
@@ -5561,7 +5613,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v140';
+    var APP_VERSION = 'Q.v141';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i, ev) {
@@ -9128,6 +9180,22 @@
       };
     } catch (e) {}
   })();
+</script>
+<script>
+/* Mode laptop: saat menu kiri diklik, tutup dulu layar/modal yang terbuka agar tab yang dipilih langsung terlihat */
+(function () {
+  var nav = document.querySelector('nav.bottom-nav');
+  if (!nav) return;
+  nav.addEventListener('click', function () {
+    try {
+      if (!window.matchMedia('(min-width: 900px)').matches) return;
+      var keep = state.activeTab, guard = 0;
+      state.activeTab = 'home';
+      while (guard++ < 12 && closeTopLayer()) {}
+      state.activeTab = keep;
+    } catch (e) {}
+  }, true);
+})();
 </script>
 </body>
 </html>
