@@ -2152,7 +2152,65 @@
       });
     }
 
+    // Muat SEMUA order & pengeluaran (bukan hanya 90 hari) untuk Pembukuan & Statistik. Sekali per sesi.
+    function cloudLoadAll(done) {
+      if (!CLOUD.db || !CLOUD.uid || isStaff() || CLOUD.full === 'ok' || CLOUD.full === 'load') return;
+      CLOUD.full = 'load';
+      var uid = CLOUD.uid;
+      Promise.all(['orders', 'expenses'].map(function (c) {
+        return cloudCol(c).get({ source: 'server' }).then(function (snap) { return { c: c, snap: snap }; });
+      })).then(function (res) {
+        if (CLOUD.uid !== uid) return;
+        res.forEach(function (r) {
+          var pos = {};
+          state[r.c].forEach(function (x, i) { if (x.id) pos[cloudDocId(x.id)] = i; });
+          r.snap.forEach(function (doc) {
+            var d = doc.data();
+            CLOUD.known[r.c][doc.id] = cloudStable(d);
+            if (pos[doc.id] !== undefined) state[r.c][pos[doc.id]] = d; else state[r.c].push(d);
+          });
+        });
+        CLOUD.full = 'ok';
+        saveJSON(KEYS.ORDERS, state.orders);
+        saveJSON(KEYS.EXPENSES, state.expenses);
+        if (done) done();
+      }).catch(function () {
+        if (CLOUD.uid !== uid) return;
+        CLOUD.full = 'fail';
+        if (done) done();
+      });
+    }
+
+    function fullDataNote() {
+      var t = CLOUD.full === 'ok' ? 'Semua data dari cloud sudah dimuat.'
+        : CLOUD.full === 'load' ? 'Sedang memuat semua data dari cloud...'
+        : CLOUD.full === 'fail' ? 'Gagal memuat data lama (cek internet, lalu buka lagi). Angka bisa belum lengkap.'
+        : 'Belum tersambung ke cloud. Angka hanya dari data di HP ini.';
+      return '<div class="text-[10.5px] ' + (CLOUD.full === 'ok' ? 'text-slate-500' : 'text-amber-700') + '">' + t + '</div>';
+    }
+
+    // Uang yang sudah diterima dari satu order (lunas, DP, dan cicilan), tidak melebihi total
+    function orderMoney(o) {
+      var t = orderTotal(o), p = o.paid ? t : Math.max(0, Number(o.paidAmount) || 0);
+      return Math.min(t, Math.max(p, orderPaid(o)));
+    }
+
+    function openPembukuanModal() {
+      var masuk = state.orders.reduce(function (s, o) { return s + orderMoney(o); }, 0);
+      var belum = state.orders.reduce(function (s, o) { return s + orderTotal(o) - orderMoney(o); }, 0);
+      var keluar = state.expenses.reduce(function (s, x) { return s + Number(x.amount || 0); }, 0);
+      openModal('Pembukuan Kasir',
+        '<div class="space-y-2.5 text-xs">' +
+          '<div class="p-3 rounded-xl bg-emerald-50 flex justify-between"><span>Kas Masuk (lunas, DP, cicilan)</span><strong class="text-emerald-700">' + formatRp(masuk) + '</strong></div>' +
+          '<div class="p-3 rounded-xl bg-rose-50 flex justify-between"><span>Kas Keluar (Pengeluaran)</span><strong class="text-rose-700">' + formatRp(keluar) + '</strong></div>' +
+          '<div class="p-3 rounded-xl bg-[color:var(--t1)] flex justify-between font-bold text-sm"><span>Selisih Kas Bersih</span><span class="text-[color:var(--pd)]">' + formatRp(masuk - keluar) + '</span></div>' +
+          '<div class="p-3 rounded-xl bg-amber-50 flex justify-between"><span>Belum dibayar (tidak dihitung)</span><strong class="text-amber-700">' + formatRp(belum) + '</strong></div>' +
+          fullDataNote() +
+        '</div>');
+    }
+
     function cloudDisconnectListeners() {
+      CLOUD.full = '';
       CLOUD.unsubs.forEach(function (u) { try { u(); } catch (e) {} });
       (CLOUD.auxUnsubs || []).forEach(function (u) { try { u(); } catch (e) {} });
       CLOUD.auxUnsubs = []; CLOUD.delreqs = []; CLOUD.myPending = {}; CLOUD.auxInit = false;
@@ -4535,7 +4593,7 @@
       var monthLbl = HM_MON[new Date().getMonth()] + ' ' + new Date().getFullYear();
       var omzetAll = state.orders.reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
       // Lunas = uang yang benar-benar masuk, dihitung dari riwayat pembayaran sesuai TANGGAL PEMBAYARAN (termasuk cicilan)
-      var lunasAll = state.orders.reduce(function (s, o) { return s + orderPaid(o); }, 0);
+      var lunasAll = state.orders.reduce(function (s, o) { return s + orderMoney(o); }, 0);
       var omzet = state.orders.reduce(function (s, o) { return String(o.createdAt || '').slice(0, 7) === monthKey ? s + Number(o.total || 0) : s; }, 0);
       var lunas = state.orders.reduce(function (s, o) {
         return s + payEntries(o).reduce(function (t, pe) {
@@ -4568,6 +4626,7 @@
       if (elAll) elAll.innerHTML = '<div class="p-3 rounded-xl border border-slate-200 space-y-2">' +
         '<div class="font-bold text-[color:var(--pd)]">Total Keseluruhan</div>' +
         '<div class="text-[10.5px] text-slate-500">Dihitung sejak laundry buka sampai sekarang, tidak ikut reset tiap bulan.</div>' +
+        fullDataNote() +
         '<div class="grid grid-cols-2 gap-2.5">' +
           '<div class="p-2 rounded-xl bg-[color:var(--t1)]"><div class="text-[10.5px] text-slate-500">Total Omzet Order</div><div class="font-bold text-[13px] text-[color:var(--pd)]">' + formatRp(omzetAll) + '</div></div>' +
           '<div class="p-2 rounded-xl bg-emerald-50"><div class="text-[10.5px] text-slate-500">Total Sudah Lunas</div><div class="font-bold text-[13px] text-emerald-700">' + formatRp(lunasAll) + '</div></div>' +
@@ -4579,6 +4638,11 @@
       if (ownerOnly()) return;
       HM.chart = 'bar'; // tampilan utama selalu batang
       HM.show = 'om'; // tampilan utama selalu grafik omset
+      cloudLoadAll(function () {
+        if (!document.getElementById('stats-screen').classList.contains('open')) return;
+        renderStatsSummary();
+        renderHeatmap();
+      });
       renderStatsSummary();
       document.getElementById('stats-screen').classList.add('open');
       renderHeatmap();
@@ -5149,7 +5213,8 @@
           group('Aplikasi',
             row('M12 3a9 9 0 1 0 0 18c2 0 1-3 3-3h3c2 0 3-2 3-4 0-6-4-11-9-11zM8 11h.01M12 8h.01M16 11h.01', 'Tampilan', "openSettingsPage('tampilan')") +
             row('M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 20 11a3.5 3.5 0 0 1-1 7z', 'Sinkronisasi Cloud', "openSettingsPage('cloud')") +
-            row('M12 3v12m-5-5 5 5 5-5M4 21h16', 'Cadangan Data', 'openBackupModal()')) +
+            row('M12 3v12m-5-5 5 5 5-5M4 21h16', 'Cadangan Data', 'openBackupModal()') +
+            row('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01', 'Tentang', "openSettingsPage('tentang')")) +
           '<div class="text-center text-[11px] text-slate-400 pt-1">Versi aplikasi: ' + APP_VERSION + '</div>' +
           '</div>', true);
         return;
@@ -5173,15 +5238,11 @@
       }
 
       if (menu === 'pembukuan') {
-        var masuk = state.orders.reduce(function (s, o) { return s + (o.paid ? Number(o.paidAmount || o.total || 0) : 0); }, 0);
-        var keluar = state.expenses.reduce(function (s, x) { return s + Number(x.amount || 0); }, 0);
-        openModal('Pembukuan Kasir',
-          '<div class="space-y-2.5 text-xs">' +
-            '<div class="p-3 rounded-xl bg-emerald-50 flex justify-between"><span>Kas Masuk (Order Lunas)</span><strong class="text-emerald-700">' + formatRp(masuk) + '</strong></div>' +
-            '<div class="p-3 rounded-xl bg-rose-50 flex justify-between"><span>Kas Keluar (Pengeluaran)</span><strong class="text-rose-700">' + formatRp(keluar) + '</strong></div>' +
-            '<div class="p-3 rounded-xl bg-[color:var(--t1)] flex justify-between font-bold text-sm"><span>Selisih Kas Bersih</span><span class="text-[color:var(--pd)]">' + formatRp(masuk - keluar) + '</span></div>' +
-          '</div>'
-        );
+        cloudLoadAll(function () {
+          var w = document.getElementById('modal-wrap');
+          if (!w.classList.contains('hidden') && document.getElementById('modal-head').textContent === 'Pembukuan Kasir') openPembukuanModal();
+        });
+        openPembukuanModal();
       }
     }
 
@@ -5441,6 +5502,9 @@
               '<span><span class="font-semibold block">Mode Performa</span><span class="text-[11px] text-slate-500">Matikan blur dan animasi agar lebih lancar.</span></span>' +
               '<input type="checkbox" class="w-5 h-5" ' + (document.documentElement.classList.contains('perf') ? 'checked ' : '') + 'onchange="setPerfMode(this.checked)">' +
             '</label>';
+      } else if (key === 'tentang') {
+        title = 'Tentang';
+        html = "<div class=\"font-bold text-base text-slate-900\">Tentang Queen Laundry</div><p>Queen Laundry adalah aplikasi manajemen usaha laundry yang dirancang untuk membantu pemilik dan karyawan mengelola operasional laundry secara lebih mudah, praktis, dan terorganisir dalam satu aplikasi.</p><div class=\"font-bold text-sm text-[color:var(--pd)] pt-2 border-t border-slate-200\">Fitur dan Layanan</div><div class=\"font-bold text-slate-900\">1. Dashboard</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Ringkasan aktivitas usaha.</li><li>Informasi transaksi dan kondisi operasional.</li><li>Statistik dan grafik usaha.</li></ul><div class=\"font-bold text-slate-900\">2. Transaksi Laundry</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Pembuatan transaksi pelanggan.</li><li>Pemilihan layanan berdasarkan produk dan kategori.</li><li>Perhitungan berat, jumlah, dan harga otomatis.</li><li>Pengaturan diskon.</li><li>Pencatatan pembayaran lunas, DP, dan sisa pembayaran.</li><li>Estimasi waktu penyelesaian cucian.</li><li>Catatan khusus untuk setiap transaksi.</li><li>Penanganan pakaian basah yang ditimbang setelah selesai diproses.</li></ul><div class=\"font-bold text-slate-900\">3. Manajemen Produk dan Layanan</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Menambah, mengedit, dan menghapus produk.</li><li>Mengatur harga dan satuan layanan.</li><li>Mengelompokkan kategori layanan.</li><li>Menandai layanan yang memerlukan proses setrika.</li></ul><div class=\"font-bold text-slate-900\">4. Manajemen Pelanggan</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Menyimpan data pelanggan.</li><li>Mengelola nama, nomor telepon, dan alamat.</li><li>Mengakses data pelanggan untuk membuat transaksi.</li></ul><div class=\"font-bold text-slate-900\">5. Pengelolaan Status Cucian</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Memantau proses pengerjaan cucian.</li><li>Melihat cucian yang sudah selesai.</li><li>Mengelola cucian yang siap diambil.</li><li>Memantau daftar pekerjaan setrika.</li></ul><div class=\"font-bold text-slate-900\">6. Notifikasi dan Pengingat WhatsApp</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Mengirim nota transaksi melalui WhatsApp.</li><li>Mengirim pemberitahuan cucian selesai.</li><li>Mengirim pengingat cucian yang belum diambil.</li><li>Mengirim pengingat tagihan yang belum lunas.</li><li>Pengingat pengambilan secara bertahap.</li></ul><div class=\"font-bold text-slate-900\">7. Pengeluaran Operasional</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Mencatat pengeluaran usaha.</li><li>Menyimpan keterangan dan nominal pengeluaran.</li><li>Memantau biaya operasional.</li></ul><div class=\"font-bold text-slate-900\">8. Gaji dan Absensi Karyawan</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Mengelola gaji harian.</li><li>Mencatat kasbon karyawan.</li><li>Mencatat waktu masuk dan pulang.</li><li>Melihat riwayat absensi.</li><li>Membagikan slip gaji melalui WhatsApp.</li></ul><div class=\"font-bold text-slate-900\">9. Pembukuan dan Keuangan</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Memantau kas masuk dan kas keluar.</li><li>Menghitung selisih kas bersih.</li><li>Memantau pemasukan dan pengeluaran.</li><li>Melihat piutang dan sisa pembayaran pelanggan.</li><li>Memantau pemasukan harian.</li></ul><div class=\"font-bold text-slate-900\">10. Arsip Transaksi</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Menyimpan riwayat transaksi.</li><li>Melihat detail pesanan.</li><li>Memantau status pembayaran.</li><li>Mengelola transaksi yang telah diambil pelanggan.</li></ul><div class=\"font-bold text-slate-900\">11. Laporan dan Statistik</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Menampilkan ringkasan aktivitas usaha.</li><li>Melihat data keuangan harian.</li><li>Mengekspor laporan kas harian ke format Excel/CSV.</li></ul><div class=\"font-bold text-slate-900\">12. Cetak Nota</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Mendukung pencetakan nota transaksi.</li><li>Mendukung printer thermal Bluetooth.</li><li>Pengaturan koneksi dan ukuran kertas printer.</li><li>Fitur tes cetak dan sambungkan ulang printer.</li></ul><div class=\"font-bold text-slate-900\">13. Pengaturan Aplikasi</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Mengatur identitas dan informasi outlet.</li><li>Mengelola pengaturan printer.</li><li>Mengatur tampilan dan tema aplikasi.</li><li>Mendukung pengelolaan cabang dan hak akses pemilik maupun staf.</li></ul><div class=\"font-bold text-sm text-[color:var(--pd)] pt-2 border-t border-slate-200\">Informasi Aplikasi</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Nama: Queen Laundry (DefPra)</li><li>Kategori: Laundry Management System</li><li>Versi: 1.3</li><li>Platform: Web Application</li><li>Pengembang: Queen Laundry</li><li>Hak Cipta: © 2026 Queen Laundry. All Rights Reserved.</li></ul><div class=\"font-bold text-sm text-[color:var(--pd)] pt-2 border-t border-slate-200\">Komitmen Kami</div><p>Queen Laundry hadir untuk membantu pengelolaan usaha laundry menjadi lebih efisien, transparan, dan terstruktur. Kami berharap aplikasi ini dapat menjadi solusi praktis dalam mendukung perkembangan usaha laundry Anda.</p><p>Queen Laundry — Kelola Lebih Mudah, Tumbuh Lebih Terarah.</p><p>Terima kasih telah menggunakan Queen Laundry.</p>";
       } else if (key === 'cloud') {
         title = 'Sinkronisasi Cloud';
         html = '<button type="button" onclick="openCloudModal()" class="w-full py-2.5 rounded-xl bg-[color:var(--p)] text-white font-bold">Akun Cloud (Firebase)</button>' +
@@ -5613,7 +5677,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v143';
+    var APP_VERSION = 'Q.v145';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i, ev) {
