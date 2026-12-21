@@ -5613,7 +5613,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v141';
+    var APP_VERSION = 'Q.v142';
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i, ev) {
@@ -8086,7 +8086,7 @@
         out += 'Tgl Selesai:\n' + (o.estimation || '-') + '\n';
         if (o.priority) out += '*** PRIORITAS ***\n';
         if (o.wet) {
-          out += FEED + FONT_B + BIG_ON + 'BASAH\nBELUM DITIMBANG\n' + BIG_OFF + FONT_A + line;
+          out += FEED + FONT_A + GS + '!' + String.fromCharCode(1) + BOLD_ON + 'BASAH - BELUM DITIMBANG\n' + BOLD_OFF + BIG_OFF + line;
           out += 'Note: ' + (o.notes || '') + '\n' + line + LEFT;
           (o.items || []).forEach(function (it) { out += String(it.name).toUpperCase() + '\n'; });
           out += line + '\nBerat : ............ Kg\n\n\nHarga : Rp ..............\n\n' + line;
@@ -8519,7 +8519,7 @@
             '<div>' + esc(o.phone && o.phone !== '-' ? 'HP: ' + o.phone : '') + '</div>' +
             '<div class="text-lg">' + esc(o.id) + '</div>' +
             '<div>' + esc(String(o.createdAt).slice(0, 16)) + '</div><div>Tgl Selesai:<br>' + esc(o.estimation || '-') + '</div>' +
-            '<div class="text-lg font-bold mt-2">BASAH<br>BELUM DITIMBANG</div>' + hr +
+            '<div class="text-sm font-bold mt-2 whitespace-nowrap">BASAH - BELUM DITIMBANG</div>' + hr +
             '<div>Note: ' + esc(o.notes || '') + '</div>' + hr +
             '<div class="text-left">' + o.items.map(function (it) { return esc(String(it.name).toUpperCase()); }).join('<br>') + hr +
             '<div class="py-2">Berat : ............ Kg</div><div class="py-2">Harga : Rp ..............</div>' + hr + 'Item Lainnya :<br><br></div>' +
