@@ -1148,13 +1148,16 @@
       <div class="flex items-center gap-1.5 min-w-0">
         <div class="flex flex-col items-end min-w-0">
           <span id="live-clock" class="text-[10.5px] font-medium text-slate-600 leading-tight truncate max-w-[225px]">Sabtu, 21 November 2026, 00.35 WITA</span>
-          <button type="button" id="live-location-btn" onclick="openLocationModal()" title="Lokasi Real-Time (Klik untuk refresh atau atur lokasi)" class="mt-0.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[color:var(--t1)] hover:bg-[color:var(--t2)] text-[color:var(--pd)] border border-[color:var(--t2)] text-[10px] font-semibold leading-none max-w-[225px]">
+          <div class="mt-0.5 flex items-center justify-end gap-1 w-full min-w-0">
+            <button type="button" id="hari-ticker" onclick="aturPuasa()" title="Info puasa Ramadhan" class="relative overflow-hidden shrink-0 rounded-full bg-[color:var(--t1)] border border-[color:var(--t2)] text-[color:var(--pd)] text-[10px] font-semibold" style="width:112px;height:18px"><span id="hari-ticker-text" style="position:absolute;left:0;top:50%;margin-top:-7px;line-height:14px;white-space:nowrap"></span></button>
+            <button type="button" id="live-location-btn" onclick="openLocationModal()" title="Lokasi Real-Time (Klik untuk refresh atau atur lokasi)" class="inline-flex min-w-0 items-center gap-1 px-1.5 py-0.5 rounded-full bg-[color:var(--t1)] hover:bg-[color:var(--t2)] text-[color:var(--pd)] border border-[color:var(--t2)] text-[10px] font-semibold leading-none max-w-[110px]">
             <svg class="w-2.5 h-2.5 text-[color:var(--p)] shrink-0" viewBox="0 0 24 24" fill="currentColor">
               <path fill-rule="evenodd" d="M11.54 22.351l.07.04.028.016a.76.76 0 00.723 0l.028-.015.071-.041a16.975 16.975 0 001.144-.742 19.58 19.58 0 002.683-2.282c1.944-1.99 3.963-4.98 3.963-8.827a8.25 8.25 0 00-16.5 0c0 3.846 2.02 6.837 3.963 8.827a19.58 19.58 0 002.682 2.282 16.975 16.975 0 001.145.742zM12 13.5a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/>
             </svg>
             <span id="live-location-text" class="truncate">Makassar</span>
             <span id="live-location-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0"></span>
           </button>
+          </div>
         </div>
       </div>
     </header>
@@ -5677,7 +5680,182 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v145';
+    var APP_VERSION = 'Q.v150';
+
+    // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
+    // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
+    var PUASA_AWAL = '2027-02-08', PUASA_LEBARAN = '2027-03-09';
+
+    function bacaPuasa(kunci) {
+      try {
+        var t = JSON.parse(localStorage.getItem(kunci) || 'null');
+        if (t && t.awal && t.lebaran) return t;
+      } catch (e) {}
+      return null;
+    }
+
+    // Masih berlaku = Lebarannya belum lewat lebih dari 1 hari
+    function masihBerlaku(t) {
+      var d = new Date();
+      return t && nomorDariTeks(t.lebaran) + 1 >= nomorHari(d.getFullYear(), d.getMonth() + 1, d.getDate());
+    }
+
+    // Urutan: isian manual, lalu kalender online, lalu tanggal bawaan
+    function puasaTanggal() {
+      var m = bacaPuasa('ql_puasa');
+      if (masihBerlaku(m)) { m.sumber = 'diisi manual'; return m; }
+      var o = bacaPuasa('ql_puasa_online');
+      if (masihBerlaku(o)) { o.sumber = 'kalender online'; return o; }
+      return { awal: PUASA_AWAL, lebaran: PUASA_LEBARAN, sumber: 'bawaan aplikasi' };
+    }
+
+    // ----- Ambil tanggal dari kalender online (AlAdhan, metode Umm al-Qura) -----
+    var puasaCekTerakhir = 0, puasaSedangCek = false;
+    function ambilTanggalOnline(hijri) {
+      return fetch('https://api.aladhan.com/v1/hToG/' + hijri + '?calendarMethod=UAQ', { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('gagal'); return r.json(); })
+        .then(function (j) {
+          var a = String(j.data.gregorian.date).split('-'); // DD-MM-YYYY
+          if (a.length !== 3 || a[2].length !== 4) throw new Error('format');
+          return a[2] + '-' + a[1] + '-' + a[0];
+        });
+    }
+
+    function sinkronPuasa(paksa) {
+      // Cek ulang tiap 6 jam; kalau tombol ditekan, langsung cek
+      if (puasaSedangCek || (!paksa && Date.now() - puasaCekTerakhir < 6 * 3600000) || !window.fetch) return;
+      if (navigator.onLine === false) { if (paksa) showToast('Tidak ada internet'); return; }
+      puasaSedangCek = true; puasaCekTerakhir = Date.now();
+      var d = new Date(), hari = nomorHari(d.getFullYear(), d.getMonth() + 1, d.getDate());
+      // Perkiraan tahun Hijriah untuk Ramadhan berikutnya (1448 = 2027)
+      var th = 1448 + Math.max(0, Math.ceil((hari - nomorDariTeks('2027-03-10')) / 354.37));
+      Promise.all([ambilTanggalOnline('01-09-' + th), ambilTanggalOnline('01-10-' + th)])
+        .then(function (h) {
+          localStorage.setItem('ql_puasa_online', JSON.stringify({ awal: h[0], lebaran: h[1] }));
+          renderHariTicker();
+          if (paksa) { showToast('Kalender online tersambung'); aturPuasa(); }
+        })
+        .catch(function () { if (paksa) showToast('Gagal mengambil kalender online'); })
+        .then(function () { puasaSedangCek = false; });
+    }
+
+    function puasaPakaiOnline() {
+      if (isStaff()) { closeModal(); sinkronPuasa(true); return; }
+      puasaKirim({ online: true });
+      try { localStorage.removeItem('ql_puasa'); } catch (e) {}
+      closeModal();
+      renderHariTicker();
+      sinkronPuasa(true);
+    }
+
+    // Nomor hari (bebas zona waktu) supaya hitungan selisih hari selalu pas
+    function nomorHari(y, m, d) { return Math.round(Date.UTC(y, m - 1, d) / 86400000); }
+    function nomorDariTeks(t) { var a = t.split('-'); return nomorHari(+a[0], +a[1], +a[2]); }
+
+    // Kalender Hijriah bawaan HP, dipakai untuk tahun-tahun setelah 2027 (perkiraan)
+    function hijriah(n) {
+      var o = {};
+      new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura', { timeZone: 'UTC', day: 'numeric', month: 'numeric' })
+        .formatToParts(new Date(n * 86400000)).forEach(function (x) { o[x.type] = parseInt(x.value, 10); });
+      return o;
+    }
+
+    function puasaTeks(now) {
+      var hari = nomorHari(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      var t = puasaTanggal(), awal = nomorDariTeks(t.awal), lebaran = nomorDariTeks(t.lebaran);
+      if (hari >= awal && hari < lebaran) return '\uD83C\uDF19 Puasa hari ke-' + (hari - awal + 1);
+      if (hari >= lebaran && hari <= lebaran + 1) return '\u2728 Selamat Idul Fitri';
+      if (hari < awal && awal - hari <= 366) return '\uD83C\uDF19 ' + (awal - hari) + ' hari lagi puasa Ramadhan';
+      try {
+        var h = hijriah(hari);
+        if (h.month === 9) return '\uD83C\uDF19 Puasa hari ke-' + h.day;
+        if (h.month === 10 && h.day <= 2) return '\u2728 Selamat Idul Fitri';
+        for (var i = 1; i <= 400; i++) {
+          if (hijriah(hari + i).month === 9) return '\uD83C\uDF19 ' + i + ' hari lagi puasa Ramadhan';
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function aturPuasa() {
+      var t = puasaTanggal();
+      openModal('Tanggal Puasa',
+        '<div class="space-y-3 text-xs">' +
+          '<div class="text-center font-bold text-slate-900">' + puasaTeks(new Date()) + '</div>' +
+          '<div class="text-center text-slate-500">Sumber tanggal: ' + t.sumber + '</div>' +
+          '<label class="block font-semibold">Tanggal 1 Ramadhan<input type="date" id="puasa-awal" value="' + t.awal + '" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></label>' +
+          '<label class="block font-semibold">Tanggal Idul Fitri<input type="date" id="puasa-lebaran" value="' + t.lebaran + '" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></label>' +
+          '<button type="button" onclick="simpanPuasa()" class="w-full py-2.5 rounded-xl bg-[color:var(--p)] text-white font-bold text-sm">Simpan</button>' +
+          '<button type="button" onclick="puasaPakaiOnline()" class="w-full py-2 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs">Ambil dari kalender online</button>' +
+        '</div>');
+    }
+
+    // ----- Sinkron tanggal puasa ke semua HP lewat Firebase -----
+    function puasaRef() { return (CLOUD.db && CLOUD.uid) ? cloudCol('setting').doc('puasa') : null; }
+
+    function puasaKirim(data) {
+      var ref = puasaRef();
+      if (!ref) { showToast('Belum masuk cloud, hanya tersimpan di HP ini'); return; }
+      ref.set(data).then(function () { showToast('Tanggal puasa terkirim ke semua HP'); })
+        .catch(function (e) { showToast('Gagal sinkron: ' + (e.code || e.message)); });
+    }
+
+    function puasaListen() {
+      var ref = puasaRef();
+      if (!ref) return;
+      CLOUD.auxUnsubs.push(ref.onSnapshot(function (snap) {
+        if (!snap.exists) {
+          // Belum ada di cloud: HP pemilik mengirim isian manualnya (kalau ada)
+          var m = bacaPuasa('ql_puasa');
+          if (m && !isStaff() && !snap.metadata.fromCache) puasaKirim({ awal: m.awal, lebaran: m.lebaran });
+          return;
+        }
+        var d = snap.data();
+        try {
+          if (d.awal && d.lebaran) localStorage.setItem('ql_puasa', JSON.stringify({ awal: d.awal, lebaran: d.lebaran }));
+          else localStorage.removeItem('ql_puasa');
+        } catch (e) {}
+        renderHariTicker();
+      }, function () {})); // ditolak aturan Firebase: pakai tanggal di HP ini saja
+    }
+
+    function simpanPuasa() {
+      if (ownerOnly()) return;
+      var a = document.getElementById('puasa-awal').value, l = document.getElementById('puasa-lebaran').value;
+      if (!a || !l || l <= a) { showToast('Periksa lagi kedua tanggalnya'); return; }
+      try { localStorage.setItem('ql_puasa', JSON.stringify({ awal: a, lebaran: l })); } catch (e) {}
+      closeModal();
+      renderHariTicker();
+      puasaKirim({ awal: a, lebaran: l });
+    }
+
+    // Hari penting (tanggal tetap), format 'bulan-tanggal'. Tambah/hapus di sini.
+    var HARI_PENTING = { '1-1': 'Tahun Baru Masehi', '1-3': 'Hari Amal Bakti', '1-25': 'Hari Gizi Nasional', '2-9': 'Hari Pers Nasional', '2-14': 'Hari Valentine', '3-8': 'Hari Perempuan Internasional', '3-30': 'Hari Film Nasional', '4-7': 'Hari Kesehatan Sedunia', '4-21': 'Hari Kartini', '4-22': 'Hari Bumi', '5-1': 'Hari Buruh', '5-2': 'Hari Pendidikan Nasional', '5-20': 'Hari Kebangkitan Nasional', '6-1': 'Hari Lahir Pancasila', '6-5': 'Hari Lingkungan Hidup', '7-23': 'Hari Anak Nasional', '8-14': 'Hari Pramuka', '8-17': 'HUT Kemerdekaan RI', '9-4': 'Hari Pelanggan Nasional', '9-9': 'Hari Olahraga Nasional', '10-1': 'Hari Kesaktian Pancasila', '10-2': 'Hari Batik Nasional', '10-5': 'HUT TNI', '10-28': 'Hari Sumpah Pemuda', '11-9': 'HUT Kota Makassar', '11-10': 'Hari Pahlawan', '11-12': 'Hari Ayah Nasional', '11-25': 'Hari Guru Nasional', '12-22': 'Hari Ibu', '12-25': 'Hari Natal', '12-31': 'Malam Tahun Baru' };
+
+    function teksBerjalan(now) {
+      var h = HARI_PENTING[(now.getMonth() + 1) + '-' + now.getDate()], p = puasaTeks(now);
+      return h && p ? h + '  \u2022  ' + p : h || p;
+    }
+
+    var hariKunci = '', hariAnim = null;
+    function renderHariTicker() {
+      var box = document.getElementById('hari-ticker'), el = document.getElementById('hari-ticker-text');
+      if (!box || !el) return;
+      var teks = teksBerjalan(new Date());
+      el.textContent = teks;
+      var bw = box.clientWidth, tw = el.offsetWidth, kunci = teks + '|' + bw + '|' + tw;
+      if (kunci === hariKunci || !bw || !el.animate) return;
+      hariKunci = kunci;
+      if (hariAnim) hariAnim.cancel();
+      // Berjalan dari kanan ke kiri, kecepatan sekitar 30 piksel per detik
+      hariAnim = el.animate([{ transform: 'translateX(' + bw + 'px)' }, { transform: 'translateX(' + (-tw) + 'px)' }],
+        { duration: (tw + bw) / 30 * 1000, iterations: Infinity, easing: 'linear' });
+    }
+    setTimeout(renderHariTicker, 300);
+    setTimeout(sinkronPuasa, 2000);
+    setInterval(sinkronPuasa, 60000);
+    window.addEventListener('online', function () { puasaCekTerakhir = 0; sinkronPuasa(); });
+    setInterval(renderHariTicker, 3000);
     var PRESS = { t: null, fired: false };
 
     function prodPressStart(i, ev) {
@@ -8823,6 +9001,7 @@
     function cloudAuxListen() {
       var base = CLOUD.db.collection('users').doc(CLOUD.dataUid).collection('ql_delreq');
       CLOUD.auxInit = false;
+      puasaListen();
       if (isStaff()) {
         CLOUD.auxUnsubs.push(base.where('requestedBy', '==', CLOUD.uid).onSnapshot(function (snap) {
           snap.docChanges().forEach(function (ch) {
