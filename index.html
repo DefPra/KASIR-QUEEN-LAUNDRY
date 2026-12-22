@@ -3537,13 +3537,13 @@
       rows = sortPrioFirst(rows, function (o) { return o; });
       var html = rows.length
         ? '<div class="oh-wrap">' +
-          '<div class="oh-count"><span class="oh-count-num">' + rows.length + '</span> order masuk hari ini' + (rows.some(function (o) { return o.wet; }) ? ' &bull; <b style="color:#0369a1">' + rows.filter(function (o) { return o.wet; }).length + ' belum ditimbang</b>' : '') + '</div>' +
+          '<div class="oh-count"><span class="oh-count-num">' + rows.length + '</span> order masuk hari ini' + (rows.some(function (o) { return o.wet; }) ? ' &bull; <b style="color:#0369a1">' + rows.filter(function (o) { return o.wet; }).length + ' belum ditimbang/diukur</b>' : '') + '</div>' +
           '<div class="oh-list">' + rows.map(function (o, rowIdx) {
             var items = (o.items || []).map(function (it) {
               var sub = it.subtotal !== undefined ? Number(it.subtotal) : (Number(it.price) || 0) * (Number(it.qty) || 0);
               return '<div class="flex items-start justify-between gap-2">' +
                 '<div class="min-w-0 break-words font-bold text-slate-900">' + esc(it.name) +
-                  '<div class="text-[11.5px] font-normal text-slate-500">(' + formatRp(it.price) + ') x ' + formatQty(it.qty) + ' ' + esc(unitLbl(it.unit)) + '</div>' + (it.wet ? '<div style="font-size:11.5px;font-weight:700;color:#0369a1">Basah - belum ditimbang</div>' : '') + '</div>' +
+                  '<div class="text-[11.5px] font-normal text-slate-500">(' + formatRp(it.price) + ') x ' + formatQty(it.qty) + ' ' + esc(unitLbl(it.unit)) + '</div>' + (it.wet ? '<div style="font-size:11.5px;font-weight:700;color:#0369a1">' + (it.ukur ? 'Belum diukur' : 'Basah - belum ditimbang') + '</div>' : '') + '</div>' +
                 '<div class="shrink-0 font-bold text-slate-900">' + (it.wet ? 'Menyusul' : formatRp(sub)) + '</div></div>';
             }).join('') || '<div class="text-slate-400">-</div>';
             var est = o.estimatedFinishDate ? formatIronDateLabel(o.estimatedFinishDate) : (o.estimation || '-');
@@ -4160,7 +4160,7 @@
     }
 
     function openPayModal(idx, fromPiutang) {
-      if (state.orders[idx] && state.orders[idx].wet) { showToast(WET_MSG); return; }
+      if (state.orders[idx] && state.orders[idx].wet) { showToast(wetMsg(state.orders[idx])); return; }
       var o = state.orders[idx];
       if (!o) return;
       var tot = orderTotal(o), paid = Math.min(tot, orderPaid(o)), sisa = tot - paid;
@@ -5680,7 +5680,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v150';
+    var APP_VERSION = 'Q.v153';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
@@ -6134,6 +6134,7 @@
             '<span id="qty-sub-preview" class="text-[color:var(--pd)] font-bold">' + formatRp(0) + '</span>' +
           '</div>' +
           (String(prod.unit).toLowerCase() === 'kg' ? '<button type="button" onclick="addWetToCart(' + prodIndex + ')" class="w-full py-2.5 rounded-xl border-2 border-sky-600 text-sky-700 font-bold text-sm">Pakaian Basah (timbang nanti)</button>' : '') +
+          (isM2 ? '<button type="button" onclick="addWetToCart(' + prodIndex + ')" class="w-full py-2.5 rounded-xl border-2 border-sky-600 text-sky-700 font-bold text-sm">Ukur Nanti</button>' : '') +
           '<button type="button" onclick="confirmAddToCart(' + prodIndex + ')" class="w-full py-2.5 rounded-xl bg-[color:var(--p)] text-white font-bold text-sm">Masukkan ke Keranjang</button>' +
         '</div>',
         true
@@ -6233,33 +6234,57 @@
     function addWetToCart(prodIndex) {
       var prod = state.products[prodIndex];
       if (!prod) return;
-      if (state.trx.cart.some(function (x) { return !x.wet; })) { showToast('Simpan dulu order kering, pakaian basah dibuat terpisah'); return; }
-      state.trx.cart.push({ prodId: prod.id, name: prod.name, price: prod.price, unit: prod.unit, qty: 0, subtotal: 0, wet: true });
+      if (state.trx.cart.some(function (x) { return !x.wet; })) { showToast('Simpan dulu order lain, timbang/ukur nanti dibuat terpisah'); return; }
+      state.trx.cart.push({ prodId: prod.id, name: prod.name, price: prod.price, unit: prod.unit, qty: 0, subtotal: 0, wet: true, ukur: isM2Product(prod) });
       renderCartSummary();
       closeModal();
-      showToast(prod.name + ' (basah) ditambahkan');
+      showToast(prod.name + (isM2Product(prod) ? ' (ukur nanti)' : ' (basah)') + ' ditambahkan');
     }
+
+    // Kata status untuk order yang menunggu ditimbang (Kg) dan/atau diukur (M2)
+    function wetWord(o) {
+      var it = (o && o.items) || [];
+      var u = it.some(function (x) { return x.ukur; }), t = it.some(function (x) { return !x.ukur; });
+      return u ? (t ? 'DITIMBANG/DIUKUR' : 'DIUKUR') : 'DITIMBANG';
+    }
+    function wetTitle(o) { return (wetWord(o) === 'DITIMBANG' ? 'BASAH - ' : '') + 'BELUM ' + wetWord(o); }
+    function wetKata(o) { var w = wetWord(o).toLowerCase(); return w.charAt(0).toUpperCase() + w.slice(1); }
+    function wetMsg(o) { return 'Belum ' + wetWord(o).toLowerCase() + '. Selesaikan dulu.'; }
 
     function wetTag(o) {
-      return o && o.wet ? ' <span style="display:inline-block;padding:1px 7px;border-radius:999px;background:#0284c7;color:#fff;font-size:10px;font-weight:700;white-space:nowrap">BASAH - BELUM DITIMBANG</span>' : '';
+      return o && o.wet ? ' <span style="display:inline-block;padding:1px 7px;border-radius:999px;background:#0284c7;color:#fff;font-size:10px;font-weight:700;white-space:nowrap">' + wetTitle(o) + '</span>' : '';
     }
-
-    var WET_MSG = 'Belum ditimbang. Timbang dulu.';
 
     function openWeighModal(idx) {
       var o = state.orders[idx];
       if (!o || !o.wet) return;
-      openModal('Timbang - ' + o.customer, '<div class="space-y-3 text-xs">' + o.items.map(function (it, i) {
-        return '<label class="block"><span class="font-semibold block mb-1">' + esc(it.name) + ' (' + formatRp(it.price) + '/' + esc(it.unit) + ')</span><input type="tel" id="wg-' + i + '" placeholder="Berat (Kg)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-base" /></label>';
-      }).join('') + '<button type="button" onclick="saveWeigh(' + idx + ')" class="w-full py-2.5 rounded-xl bg-[color:var(--p)] text-white font-bold text-sm">Simpan Berat</button></div>', true);
+      var cls = 'w-full px-3 py-2 rounded-xl border border-slate-300 text-base';
+      var judul = wetWord(o) === 'DIUKUR' ? 'Ukur' : (wetWord(o) === 'DITIMBANG' ? 'Timbang' : 'Timbang & Ukur');
+      openModal(judul + ' - ' + o.customer, '<div class="space-y-3 text-xs">' + o.items.map(function (it, i) {
+        var head = '<span class="font-semibold block mb-1">' + esc(it.name) + ' (' + formatRp(it.price) + '/' + esc(it.unit) + ')</span>';
+        if (!it.ukur) return '<label class="block">' + head + '<input type="tel" id="wg-' + i + '" placeholder="Berat (Kg)" class="' + cls + '" /></label>';
+        return '<div>' + head + '<div class="grid grid-cols-3 gap-2">' +
+          '<label>Panjang (cm)<input type="tel" id="wg-p-' + i + '" placeholder="0" class="' + cls + '" /></label>' +
+          '<label>Lebar (cm)<input type="tel" id="wg-l-' + i + '" placeholder="0" class="' + cls + '" /></label>' +
+          '<label>Jumlah<input type="tel" id="wg-n-' + i + '" value="1" class="' + cls + '" /></label></div></div>';
+      }).join('') + '<button type="button" onclick="saveWeigh(' + idx + ')" class="w-full py-2.5 rounded-xl bg-[color:var(--p)] text-white font-bold text-sm">Simpan</button></div>', true);
     }
 
     function saveWeigh(idx) {
       var o = state.orders[idx];
       if (!o || !o.wet) return;
-      var q = o.items.map(function (it, i) { return parseQty(document.getElementById('wg-' + i).value); });
-      if (q.some(function (n) { return !(n > 0); })) { showToast('Isi semua berat lebih dari 0'); return; }
-      o.items.forEach(function (it, i) { it.qty = q[i]; it.subtotal = Math.round(it.price * q[i]); delete it.wet; });
+      function nilai(id) { var n = parseFloat(String(document.getElementById(id).value).replace(',', '.')); return n > 0 ? n : 0; }
+      var q = o.items.map(function (it, i) {
+        if (!it.ukur) return { qty: parseQty(document.getElementById('wg-' + i).value) };
+        var p = nilai('wg-p-' + i), l = nilai('wg-l-' + i), n = nilai('wg-n-' + i);
+        return { qty: Math.round((p * l / 10000) * n * 10000) / 10000, p: p, l: l, n: n };
+      });
+      if (q.some(function (x) { return !(x.qty > 0); })) { showToast('Isi semua berat/ukuran lebih dari 0'); return; }
+      o.items.forEach(function (it, i) {
+        var x = q[i];
+        it.qty = x.qty; it.subtotal = Math.round(it.price * x.qty); delete it.wet;
+        if (it.ukur) it.name += ' (' + formatQty(x.p) + ' x ' + formatQty(x.l) + ' cm' + (x.n !== 1 ? ' x' + formatQty(x.n) : '') + ')';
+      });
       o.subtotal = o.items.reduce(function (a, it) { return a + it.subtotal; }, 0);
       o.total = Math.max(0, o.subtotal - Number(o.discount || 0));
       o.wet = false;
@@ -6460,7 +6485,7 @@
       var sum = 0;
       var body = rows.map(function (r) {
         sum += Number(r.o.total || 0);
-        return '<tr><td>' + esc(r.o.id) + '</td><td>' + esc(String(r.o.createdAt || '').slice(0, 10)) + '</td><td>' + esc(r.o.customer) + '</td><td>' + esc(r.o.status || 'Proses') + (r.o.wet ? ' (Belum Ditimbang)' : '') + '</td><td>' + (r.paid ? 'Lunas' : 'Belum') + '</td><td style="text-align:right">' + formatRp(r.o.total) + '</td></tr>';
+        return '<tr><td>' + esc(r.o.id) + '</td><td>' + esc(String(r.o.createdAt || '').slice(0, 10)) + '</td><td>' + esc(r.o.customer) + '</td><td>' + esc(r.o.status || 'Proses') + (r.o.wet ? ' (Belum ' + wetKata(r.o) + ')' : '') + '</td><td>' + (r.paid ? 'Lunas' : 'Belum') + '</td><td style="text-align:right">' + formatRp(r.o.total) + '</td></tr>';
       }).join('');
       var per = (arsipVal('arsip-from') || '...') + ' s/d ' + (arsipVal('arsip-to') || '...');
       openModal('Export PDF Arsip',
@@ -7274,7 +7299,7 @@
         '</div>' +
 
 
-        (o.wet ? '<div class="px-10 pt-4"><button type="button" onclick="openWeighModal(' + idx + ')" class="w-full py-3 rounded-xl bg-sky-600 text-white font-bold text-sm">BELUM DITIMBANG - Timbang Sekarang</button></div>' : '') +
+        (o.wet ? '<div class="px-10 pt-4"><button type="button" onclick="openWeighModal(' + idx + ')" class="w-full py-3 rounded-xl bg-sky-600 text-white font-bold text-sm">BELUM ' + wetWord(o) + ' - Isi Sekarang</button></div>' : '') +
         '<div class="px-10 pt-4 pb-2 text-center">' +
           '<button type="button" onclick="openInventoryModal(' + idx + ')" class="dt-btn w-full text-white font-semibold text-[13px] py-2.5">PILIH INVENTORI</button>' +
           '<div class="mt-3 text-[13.5px] text-slate-900">Detail Item Inventori</div>' +
@@ -7435,7 +7460,7 @@
     }
 
     function setOrderStatus(idx, status, silent) {
-      if (status === 'Ambil' && state.orders[idx] && state.orders[idx].wet) { showToast(WET_MSG); return; }
+      if (status === 'Ambil' && state.orders[idx] && state.orders[idx].wet) { showToast(wetMsg(state.orders[idx])); return; }
       var o = state.orders[idx];
       if (!o) return;
       var prevStatus = o.status;
@@ -7506,7 +7531,7 @@
     }
 
     function openPaidModal(idx) {
-      if (state.orders[idx] && state.orders[idx].wet) { showToast(WET_MSG); return; }
+      if (state.orders[idx] && state.orders[idx].wet) { showToast(wetMsg(state.orders[idx])); return; }
       var o = state.orders[idx];
       if (!o) return;
       openModal('Input Nominal Bayar (Rp)',
@@ -7571,7 +7596,7 @@
       o.total = total;
 
       var method = extractPaymentMethod(o.paymentType);
-      if (o.wet) { showToast(WET_MSG); return; }
+      if (o.wet) { showToast(wetMsg(o)); return; }
       var currentlyPaid = Boolean(o.paid) && Number(o.paidAmount || 0) >= total;
 
       if (currentlyPaid) {
@@ -7686,8 +7711,8 @@
       L.push('ID Pelanggan : ' + (o.id || ''));
       L.push('Tanggal :' + (o.createdAt || ''));
       if (!o.wet) L.push('Pembayaran : ' + (isPaid ? 'Lunas' : 'Belum Lunas'));
-      L.push('Status : ' + (o.wet ? '*Belum Ditimbang*' : (o.status || 'Proses')));
-      if (!o.wet && o.weighedAt) L.push('Keterangan : Ditimbang setelah selesai (pakaian diterima basah)');
+      L.push('Status : ' + (o.wet ? '*Belum ' + wetKata(o) + '*' : (o.status || 'Proses')));
+      if (!o.wet && o.weighedAt) L.push('Keterangan : ' + wetKata(o) + ' setelah order diterima');
       L.push('Nama : *' + (o.customer || '-') + '*' + (phone ? ' (' + phone + ')' : ''));
       L.push('Est : ' + estText);
       L.push('Note :' + (o.notes ? ' ' + o.notes : ''));
@@ -7700,12 +7725,12 @@
       });
       L.push('------------------------------');
       if (o.wet) {
-        L.push('Total : *Menyusul setelah ditimbang*');
+        L.push('Total : *Menyusul setelah ' + wetWord(o).toLowerCase() + '*');
         L.push('');
-        L.push('Pakaian diterima dalam keadaan basah dan akan ditimbang setelah selesai diproses.');
+        L.push(wetWord(o) === 'DITIMBANG' ? 'Pakaian diterima dalam keadaan basah dan akan ditimbang setelah selesai diproses.' : 'Barang akan ' + wetWord(o).toLowerCase() + ' terlebih dahulu, total harga menyusul.');
         L.push('------------------------------');
         L.push(footerText());
-        return L.join('\n').replace(/ x 0(kg)?\)/gi, '/Kg)');
+        return L.join('\n').replace(/ x 0m\u00B2\)/g, '/m\u00B2)').replace(/ x 0(kg)?\)/gi, '/Kg)');
       }
       L.push('SubTotal : ' + formatRp(subtotal));
       if (discount > 0) L.push('Diskon : -' + formatRp(discount));
@@ -8032,6 +8057,22 @@
     }
 
     // Nama pelanggan di label: ukuran font menyesuaikan jumlah huruf agar muat di kertas
+    // Cetak Label: nama diusahakan 1 baris, lebar huruf mengecil sesuai panjang nama
+    function labelNameFit(name, w, GS) {
+      var n = String(name || '-').replace(/\s+/g, ' ').trim() || '-';
+      function ukuran(lebar, tinggi) { return GS + '!' + String.fromCharCode((lebar - 1) * 16 + (tinggi - 1)); }
+      var lebar = n.length <= Math.floor(w / 3) ? 3 : n.length <= Math.floor(w / 2) ? 2 : n.length <= w ? 1 : 0;
+      if (lebar) return ukuran(lebar, 3) + n + '\n' + ukuran(1, 1);
+      // Lebih panjang dari lebar kertas: dibagi per kata, kata tidak dipenggal
+      var baris = [], cur = '';
+      n.split(' ').forEach(function (kata) {
+        if (cur && (cur + ' ' + kata).length > w) { baris.push(cur); cur = kata; }
+        else cur = cur ? cur + ' ' + kata : kata;
+      });
+      baris.push(cur);
+      return ukuran(1, 2) + baris.join('\n') + '\n' + ukuran(1, 1);
+    }
+
     function labelName(name, w, GS, customRules) {
       function wrap(s, n, strict) {
         var words = s.split(/\s+/).filter(Boolean), lines = [], cur = '';
@@ -8133,7 +8174,11 @@
         return lines;
       }
       var nSize = 0, nLines = null, k, lb = Math.min(36, cfg.nameMax);
-      for (k = cfg.nameMax; k >= lb; k -= 2) {
+      for (k = cfg.nameMax; k >= 34; k -= 2) {
+        var l1 = wrapLines(k);
+        if (l1 && l1.length === 1) { nSize = k; nLines = l1; break; }
+      }
+      if (!nLines) for (k = cfg.nameMax; k >= lb; k -= 2) {
         var l2 = wrapLines(k);
         if (l2 && l2.length <= 2) { nSize = k; nLines = l2; break; }
       }
@@ -8321,17 +8366,17 @@
         var isPaidLbl = Boolean(o.paid) && Number(o.paidAmount || 0) >= Number(o.total || 0);
         var sisaLbl = Math.max(0, Number(o.total || 0) - Number(o.paidAmount || 0));
         var HLINE = new Array(w + 1).join('=') + '\n';
-        out += CENTER + HLINE + BOLD_ON + labelName(String(o.customer || '-').toUpperCase(), w, GS) + BOLD_OFF + HLINE;
+        out += CENTER + HLINE + BOLD_ON + labelNameFit(String(o.customer || '-').toUpperCase(), w, GS) + BOLD_OFF + HLINE;
         if (o.phone && o.phone !== '-') out += 'HP: ' + o.phone + '\n';
         out += FEED + FONT_B + BIG_ON + o.id + '\n' + BIG_OFF + FONT_A;
         out += (o.createdAt || '').slice(0, 16).replace('T', ' ') + '\n';
         out += 'Tgl Selesai:\n' + (o.estimation || '-') + '\n';
         if (o.priority) out += '*** PRIORITAS ***\n';
         if (o.wet) {
-          out += FEED + FONT_B + GS + '!' + String.fromCharCode(1) + BOLD_ON + 'BASAH - BELUM DITIMBANG\n' + BOLD_OFF + BIG_OFF + FONT_A + line;
+          out += FEED + FONT_B + GS + '!' + String.fromCharCode(1) + BOLD_ON + wetTitle(o) + '\n' + BOLD_OFF + BIG_OFF + FONT_A + line;
           out += 'Note: ' + (o.notes || '') + '\n' + line + LEFT;
           (o.items || []).forEach(function (it) { out += String(it.name).toUpperCase() + '\n'; });
-          out += line + '\nBerat : ............ Kg\n\n\nHarga : Rp ..............\n\n' + line;
+          out += line + (wetWord(o) === 'DIUKUR' ? '\nUkuran : ..... x ..... cm' : '\nBerat : ............ Kg') + '\n\n\nHarga : Rp ..............\n\n' + line;
           out += 'Item Lainnya :\n\n' + line + '\n\n\n';
           return out;
         }
@@ -8761,10 +8806,10 @@
             '<div>' + esc(o.phone && o.phone !== '-' ? 'HP: ' + o.phone : '') + '</div>' +
             '<div class="text-lg">' + esc(o.id) + '</div>' +
             '<div>' + esc(String(o.createdAt).slice(0, 16)) + '</div><div>Tgl Selesai:<br>' + esc(o.estimation || '-') + '</div>' +
-            '<div class="text-[13px] font-bold mt-2 whitespace-nowrap">BASAH - BELUM DITIMBANG</div>' + hr +
+            '<div class="text-[13px] font-bold mt-2 whitespace-nowrap">' + wetTitle(o) + '</div>' + hr +
             '<div>Note: ' + esc(o.notes || '') + '</div>' + hr +
             '<div class="text-left">' + o.items.map(function (it) { return esc(String(it.name).toUpperCase()); }).join('<br>') + hr +
-            '<div class="py-2">Berat : ............ Kg</div><div class="py-2">Harga : Rp ..............</div>' + hr + 'Item Lainnya :<br><br></div>' +
+            '<div class="py-2">' + (wetWord(o) === 'DIUKUR' ? 'Ukuran : ....... x ....... cm' : 'Berat : ............ Kg') + '</div><div class="py-2">Harga : Rp ..............</div>' + hr + 'Item Lainnya :<br><br></div>' +
           '</div>' +
           '<button type="button" onclick="printOrderNow(' + idx + ',\'label\',true)" class="no-print mt-3 w-full py-3 rounded-xl bg-[color:var(--pd)] text-white font-bold text-sm">Cetak ke Printer Thermal</button>' +
           '<div class="no-print">' + reconnectPrinterBtnHtml() + '</div>');
@@ -8785,7 +8830,7 @@
             '<div class="flex justify-between"><span>Status:</span><span class="' + FB + '">' + esc(o.status) + ' (' + (o.paid ? 'LUNAS' : 'BELUM BAYAR') + ')</span></div>' +
           '</div>' +
           '<div class="border-b border-dashed border-slate-400 pb-2">' + itemsHtml + '</div>' +
-          '<div class="flex justify-between ' + FB + ' text-sm"><span>TOTAL</span><span>' + (o.wet ? 'Menyusul (belum ditimbang)' : formatRp(o.total)) + '</span></div>' +
+          '<div class="flex justify-between ' + FB + ' text-sm"><span>TOTAL</span><span>' + (o.wet ? 'Menyusul (belum ' + wetWord(o).toLowerCase() + ')' : formatRp(o.total)) + '</span></div>' +
           qrBlock +
         '</div>' +
         '<div class="mt-3 no-print">' +
