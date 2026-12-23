@@ -1118,6 +1118,32 @@
   }
   @media (prefers-reduced-motion:reduce){#ql-banner::after{animation:none !important;}}
   </style>
+<style id="ql-notif">
+  #notif-bell{position:relative;flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;color:#0a43d6;border:1px solid #b9dbff;box-shadow:0 3px 0 #cfe4ff;}
+  #notif-bell svg{width:19px;height:19px;}
+  #notif-bell.has svg{animation:qlRing 1.2s ease 3;transform-origin:50% 10%;}
+  #notif-count{position:absolute;top:-4px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e11d48;color:#fff;font:800 10px/17px system-ui,sans-serif;text-align:center;}
+  @keyframes qlRing{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(16deg)}20%,40%{transform:rotate(-16deg)}}
+  @media (prefers-reduced-motion:reduce){#notif-bell.has svg{animation:none;}}
+  /* pop-up lonceng: kartu inset di tengah layar */
+  html body #modal-wrap:has(.nf-wrap){align-items:center !important;justify-content:center !important;padding:20px !important;}
+  html body #modal-wrap:has(.nf-wrap) > div{width:100%;max-width:360px !important;max-height:72vh !important;border-radius:28px !important;animation:qlPop .24s cubic-bezier(.2,.9,.3,1.25) backwards !important;}
+  html body #modal-wrap:has(.nf-wrap) #modal-content{margin:10px;padding:10px !important;border-radius:20px;background:#edf4ff;box-shadow:inset 0 2px 8px rgb(10 67 214 / .16);overflow-y:auto;min-height:0;}
+  /* efek: kartu keluar dari lonceng, daftar muncul bergiliran, riak di lonceng */
+  html body #modal-wrap:has(.nf-wrap) > div{animation:qlFromBell .42s cubic-bezier(.22,1.2,.36,1) backwards !important;}
+  .nf-wrap > *{animation:qlRow .3s ease-out .2s backwards;}
+  .nf-wrap > :nth-child(2){animation-delay:.26s;} .nf-wrap > :nth-child(3){animation-delay:.32s;} .nf-wrap > :nth-child(4){animation-delay:.38s;} .nf-wrap > :nth-child(n+5){animation-delay:.44s;}
+  #notif-bell.tap::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid #0a43d6;pointer-events:none;animation:qlRipple .5s ease-out forwards;}
+  @keyframes qlFromBell{from{opacity:0;transform:translate(var(--nx,0),var(--ny,0)) scale(.08);}45%{opacity:1;}}
+  @keyframes qlRow{from{opacity:0;transform:translateY(10px);}}
+  @keyframes qlRipple{to{transform:scale(2.2);opacity:0;}}
+  html.perf .nf-wrap > *, html.perf #notif-bell.tap::after{animation:none !important;opacity:1;}
+  html.perf #notif-bell.tap::after{display:none;}
+  html.perf body #modal-wrap:has(.nf-wrap) > div{animation:none !important;}
+  @media (prefers-reduced-motion:reduce){.nf-wrap > *{animation:none !important;}#notif-bell.tap::after{display:none;}}
+  @keyframes qlPop{from{opacity:0;transform:scale(.9);}}
+  @media (prefers-reduced-motion:reduce){html body #modal-wrap:has(.nf-wrap) > div{animation:none !important;}}
+  </style>
 </head>
 <body>
   <!-- Pemanasan Tailwind: semua kelas dibuat sejak awal agar pop-up pertama tidak tampil polos lalu berubah (kedip) -->
@@ -1178,6 +1204,7 @@
           <circle cx="32" cy="32" r="3.2" fill="var(--p)" stroke="var(--pdd)" stroke-width="0.8" />
           <circle cx="31.3" cy="31.3" r="1.2" fill="#ffffff" />
         </svg>
+        <button type="button" id="notif-bell" onclick="openNotifModal()" aria-label="Notifikasi express dan prioritas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="notif-count" style="display:none"></span></button>
         <span id="tab-context-badge" class="text-[12px] font-bold text-slate-700 truncate max-w-[82px]"></span>
       </div>
 
@@ -2338,6 +2365,7 @@
       saveJSON(KEYS.PRINTER, state.printer);
       saveJSON(KEYS.LOCATION, state.location);
       if (typeof cloudPush === 'function') cloudPush();
+      try { updateNotifBell(); } catch (e) {}
     }
 
     // =========================================================================
@@ -3619,6 +3647,7 @@
       if (loginEl) loginEl.textContent = outletName;
       document.title = outletName + ' \u2014 POS & Kasir';
       try { updateRemindBadge(); } catch (e) {}
+      try { updateNotifBell(); } catch (e) {}
 
       var badgeEl = document.getElementById('tab-context-badge');
       if (badgeEl && state.activeTab === 'home') {
@@ -5254,6 +5283,7 @@
           group('Aplikasi',
             row('M12 3a9 9 0 1 0 0 18c2 0 1-3 3-3h3c2 0 3-2 3-4 0-6-4-11-9-11zM8 11h.01M12 8h.01M16 11h.01', 'Tampilan', "openSettingsPage('tampilan')") +
             row('M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 20 11a3.5 3.5 0 0 1-1 7z', 'Sinkronisasi Cloud', "openSettingsPage('cloud')") +
+            row('M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4', 'Notifikasi Lonceng', "openSettingsPage('notif')") +
             row('M12 3v12m-5-5 5 5 5-5M4 21h16', 'Cadangan Data', 'openBackupModal()') +
             row('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01', 'Tentang', "openSettingsPage('tentang')")) +
           '<div class="text-center text-[11px] text-slate-400 pt-1">Versi aplikasi: ' + APP_VERSION + '</div>' +
@@ -5484,6 +5514,73 @@
       }).catch(function (e) { csRender(false, 'Gagal menghitung: ' + (e && e.message ? e.message : e)); });
     }
 
+    // ===== LONCENG NOTIFIKASI: order Express / Prioritas yang belum diambil =====
+    function isNotifProduct(p) { return typeof p.notif === 'boolean' ? p.notif : /\bexp(ress)?\b|ekspres/i.test(String(p.name || '')); }
+    function notifMatches(o) {
+      return (o.items || []).filter(function (it) {
+        var name = String(it.name || '').trim().toLowerCase();
+        var p = state.products.filter(function (x) { return it.prodId && x.id === it.prodId; })[0] ||
+          state.products.filter(function (x) { return String(x.name || '').trim().toLowerCase() === name; })[0];
+        return isNotifProduct(p || { name: it.name });
+      });
+    }
+    function notifList() {
+      return state.orders.map(function (o, i) {
+        if (!o || o.status === 'Ambil') return null;
+        var m = notifMatches(o);
+        var exp = m.length > 0 || (!!o.estManual && o.packageDays === 0);
+        return (exp || o.priority) ? { o: o, i: i, exp: exp, items: m } : null;
+      }).filter(Boolean).sort(function (a, b) {
+        return ((b.o.priority ? 1 : 0) - (a.o.priority ? 1 : 0)) || String(a.o.estimatedFinishDate || '').localeCompare(String(b.o.estimatedFinishDate || ''));
+      });
+    }
+    function updateNotifBell() {
+      var el = document.getElementById('notif-count'), btn = document.getElementById('notif-bell');
+      if (!el || !btn) return;
+      var n = notifList().length;
+      el.textContent = n > 99 ? '99+' : n;
+      el.style.display = n ? '' : 'none';
+      btn.classList.toggle('has', n > 0);
+    }
+    function openNotifModal() {
+      updateNotifBell();
+      var rows = notifList().map(function (r) {
+        var o = r.o, tag = function (t, c) { return '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ' + c + '">' + t + '</span>'; };
+        return '<button type="button" onclick="openDetailFromModal(' + r.i + ', openNotifModal)" class="w-full text-left p-2.5 rounded-xl border bg-white ' + (o.priority ? 'border-purple-300' : 'border-amber-300') + '">' +
+          '<span class="flex items-center gap-1.5 flex-wrap"><span class="font-bold text-[14px] text-slate-900 break-words">' + esc(o.customer || 'Pelanggan') + '</span>' +
+          (o.priority ? tag('PRIORITAS', 'bg-purple-100 text-purple-800') : '') + (r.exp ? tag('EXPRESS', 'bg-amber-100 text-amber-800') : '') + '</span>' +
+          '<span class="block text-[11.5px] text-slate-600 break-words">' + esc((r.items.length ? r.items : (o.items || [])).map(function (it) { return it.name; }).join(', ')) + '</span>' +
+          '<span class="block text-[11px] text-slate-500">' + esc(o.status || '') + ' &bull; selesai ' + esc(o.estimatedFinishDate ? formatIronDateLabel(o.estimatedFinishDate) : '-') + '</span>' +
+          (String(o.notes || '').trim() ? '<span class="block mt-1 px-2 py-1 rounded-lg bg-purple-50 border border-purple-200 text-[12px] text-purple-900 break-words" style="display:block;white-space:pre-line"><b>Catatan:</b> ' + esc(String(o.notes).trim()) + '</span>' : '') +
+          '</button>';
+      }).join('');
+      openModal('Express & Prioritas', '<div class="nf-wrap space-y-2 text-xs">' + (rows || '<div class="text-center text-slate-500 py-4">Belum ada order express atau prioritas.</div>') + '</div>');
+      notifFx();
+    }
+    function notifFx() {
+      var bell = document.getElementById('notif-bell'), card = document.querySelector('#modal-wrap > div');
+      if (!bell || !card) return;
+      var b = bell.getBoundingClientRect();
+      card.style.setProperty('--nx', Math.round(b.left + b.width / 2 - window.innerWidth / 2) + 'px');
+      card.style.setProperty('--ny', Math.round(b.top + b.height / 2 - window.innerHeight / 2) + 'px');
+      bell.classList.remove('tap'); void bell.offsetWidth; bell.classList.add('tap');
+    }
+    function setNotifProduct(id, on) {
+      if (ownerOnly()) return;
+      var p = state.products.filter(function (x) { return x.id === id; })[0];
+      if (!p) return;
+      p.notif = !!on;
+      persistAll();
+    }
+    function notifSettingsHtml() {
+      return '<div class="text-[11.5px] text-slate-500">Centang produk yang masuk notifikasi lonceng. Order berstatus Prioritas selalu masuk.</div>' +
+        sortProductsAZ(state.products.slice()).map(function (p) {
+          return '<label class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">' +
+            '<span><span class="font-semibold block">' + esc(p.name) + '</span><span class="text-[11px] text-slate-500">' + esc(p.cat || '') + '</span></span>' +
+            '<input type="checkbox" class="w-5 h-5 shrink-0" ' + (isNotifProduct(p) ? 'checked ' : '') + 'onchange="setNotifProduct(\'' + esc(p.id) + '\', this.checked)"></label>';
+        }).join('');
+    }
+
     function openSettingsPage(key) {
       if (ownerOnly()) return;
       var p = state.printer;
@@ -5543,6 +5640,9 @@
               '<span><span class="font-semibold block">Mode Performa</span><span class="text-[11px] text-slate-500">Matikan blur dan animasi agar lebih lancar.</span></span>' +
               '<input type="checkbox" class="w-5 h-5" ' + (document.documentElement.classList.contains('perf') ? 'checked ' : '') + 'onchange="setPerfMode(this.checked)">' +
             '</label>';
+      } else if (key === 'notif') {
+        title = 'Notifikasi Lonceng';
+        html = notifSettingsHtml();
       } else if (key === 'tentang') {
         title = 'Tentang';
         html = "<div class=\"font-bold text-base text-slate-900\">Tentang Queen Laundry</div><p>Queen Laundry adalah aplikasi manajemen usaha laundry yang dirancang untuk membantu pemilik dan karyawan mengelola operasional laundry secara lebih mudah, praktis, dan terorganisir dalam satu aplikasi.</p><div class=\"font-bold text-sm text-[color:var(--pd)] pt-2 border-t border-slate-200\">Fitur dan Layanan</div><div class=\"font-bold text-slate-900\">1. Dashboard</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Ringkasan aktivitas usaha.</li><li>Informasi transaksi dan kondisi operasional.</li><li>Statistik dan grafik usaha.</li></ul><div class=\"font-bold text-slate-900\">2. Transaksi Laundry</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Pembuatan transaksi pelanggan.</li><li>Pemilihan layanan berdasarkan produk dan kategori.</li><li>Perhitungan berat, jumlah, dan harga otomatis.</li><li>Pengaturan diskon.</li><li>Pencatatan pembayaran lunas, DP, dan sisa pembayaran.</li><li>Estimasi waktu penyelesaian cucian.</li><li>Catatan khusus untuk setiap transaksi.</li><li>Penanganan pakaian basah yang ditimbang setelah selesai diproses.</li></ul><div class=\"font-bold text-slate-900\">3. Manajemen Produk dan Layanan</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Menambah, mengedit, dan menghapus produk.</li><li>Mengatur harga dan satuan layanan.</li><li>Mengelompokkan kategori layanan.</li><li>Menandai layanan yang memerlukan proses setrika.</li></ul><div class=\"font-bold text-slate-900\">4. Manajemen Pelanggan</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Menyimpan data pelanggan.</li><li>Mengelola nama, nomor telepon, dan alamat.</li><li>Mengakses data pelanggan untuk membuat transaksi.</li></ul><div class=\"font-bold text-slate-900\">5. Pengelolaan Status Cucian</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Memantau proses pengerjaan cucian.</li><li>Melihat cucian yang sudah selesai.</li><li>Mengelola cucian yang siap diambil.</li><li>Memantau daftar pekerjaan setrika.</li></ul><div class=\"font-bold text-slate-900\">6. Notifikasi dan Pengingat WhatsApp</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Mengirim nota transaksi melalui WhatsApp.</li><li>Mengirim pemberitahuan cucian selesai.</li><li>Mengirim pengingat cucian yang belum diambil.</li><li>Mengirim pengingat tagihan yang belum lunas.</li><li>Pengingat pengambilan secara bertahap.</li></ul><div class=\"font-bold text-slate-900\">7. Pengeluaran Operasional</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Mencatat pengeluaran usaha.</li><li>Menyimpan keterangan dan nominal pengeluaran.</li><li>Memantau biaya operasional.</li></ul><div class=\"font-bold text-slate-900\">8. Gaji dan Absensi Karyawan</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Mengelola gaji harian.</li><li>Mencatat kasbon karyawan.</li><li>Mencatat waktu masuk dan pulang.</li><li>Melihat riwayat absensi.</li><li>Membagikan slip gaji melalui WhatsApp.</li></ul><div class=\"font-bold text-slate-900\">9. Pembukuan dan Keuangan</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Memantau kas masuk dan kas keluar.</li><li>Menghitung selisih kas bersih.</li><li>Memantau pemasukan dan pengeluaran.</li><li>Melihat piutang dan sisa pembayaran pelanggan.</li><li>Memantau pemasukan harian.</li></ul><div class=\"font-bold text-slate-900\">10. Arsip Transaksi</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Menyimpan riwayat transaksi.</li><li>Melihat detail pesanan.</li><li>Memantau status pembayaran.</li><li>Mengelola transaksi yang telah diambil pelanggan.</li></ul><div class=\"font-bold text-slate-900\">11. Laporan dan Statistik</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Menampilkan ringkasan aktivitas usaha.</li><li>Melihat data keuangan harian.</li><li>Mengekspor laporan kas harian ke format Excel/CSV.</li></ul><div class=\"font-bold text-slate-900\">12. Cetak Nota</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Mendukung pencetakan nota transaksi.</li><li>Mendukung printer thermal Bluetooth.</li><li>Pengaturan koneksi dan ukuran kertas printer.</li><li>Fitur tes cetak dan sambungkan ulang printer.</li></ul><div class=\"font-bold text-slate-900\">13. Pengaturan Aplikasi</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Mengatur identitas dan informasi outlet.</li><li>Mengelola pengaturan printer.</li><li>Mengatur tampilan dan tema aplikasi.</li><li>Mendukung pengelolaan cabang dan hak akses pemilik maupun staf.</li></ul><div class=\"font-bold text-sm text-[color:var(--pd)] pt-2 border-t border-slate-200\">Informasi Aplikasi</div><ul class=\"list-disc pl-5 space-y-0.5\"><li>Nama: Queen Laundry (DefPra)</li><li>Kategori: Laundry Management System</li><li>Versi: 1.3</li><li>Platform: Web Application</li><li>Pengembang: Queen Laundry</li><li>Hak Cipta: © 2026 Queen Laundry. All Rights Reserved.</li></ul><div class=\"font-bold text-sm text-[color:var(--pd)] pt-2 border-t border-slate-200\">Komitmen Kami</div><p>Queen Laundry hadir untuk membantu pengelolaan usaha laundry menjadi lebih efisien, transparan, dan terstruktur. Kami berharap aplikasi ini dapat menjadi solusi praktis dalam mendukung perkembangan usaha laundry Anda.</p><p>Queen Laundry — Kelola Lebih Mudah, Tumbuh Lebih Terarah.</p><p>Terima kasih telah menggunakan Queen Laundry.</p>";
@@ -5718,7 +5818,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v157';
+    var APP_VERSION = 'Q.v161';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
