@@ -2047,6 +2047,14 @@
     function cloudDocId(id) { return String(id).replace(/[\/\s]/g, '__'); }
     function cloudHash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return Math.abs(h).toString(36); }
 
+    // Sinkron hemat: hanya ambil data yang berubah (_u), hapus = tanda _del
+    function cloudSig(s) { return cloudHash(s) + '.' + s.length; }
+    function cloudClean(d) { delete d._u; delete d._del; return d; }
+    function syncKey() { return 'ql_sync_' + (CLOUD.dataUid || CLOUD.uid); }
+    function syncSave() {
+      try { localStorage.setItem(syncKey(), JSON.stringify({ t: CLOUD.since, k: CLOUD.known, all: CLOUD.full === 'ok' })); } catch (e) {}
+    }
+
     function cloudSetStatus(t) {
       CLOUD.status = t;
       var el = document.getElementById('cloud-status');
@@ -2108,7 +2116,7 @@
         applyRole();
         var last = '';
         try { last = localStorage.getItem('ql_clean_v6_uid') || ''; localStorage.setItem('ql_clean_v6_uid', uid); } catch (e) {}
-        if (last && last !== uid) { state.customers = []; state.orders = []; state.expenses = []; state.products = []; saveJSON(KEYS.CUSTOMERS, state.customers); saveJSON(KEYS.ORDERS, state.orders); saveJSON(KEYS.EXPENSES, state.expenses); saveJSON(KEYS.PRODUCTS, state.products); }
+        if (last && last !== uid) { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('ql_sync_') === 0) localStorage.removeItem(k); }); state.customers = []; state.orders = []; state.expenses = []; state.products = []; saveJSON(KEYS.CUSTOMERS, state.customers); saveJSON(KEYS.ORDERS, state.orders); saveJSON(KEYS.EXPENSES, state.expenses); saveJSON(KEYS.PRODUCTS, state.products); }
         cloudListen();
         cloudAuxListen();
       };
@@ -2191,22 +2199,38 @@
     function cloudListen() {
       cloudSetStatus('Menyambung...');
       CLOUD.cutoff = cloudCutoff();
+      var sv = null;
+      try { sv = JSON.parse(localStorage.getItem(syncKey()) || 'null'); } catch (e) {}
+      // Data di HP hilang tapi catatan sinkron masih ada: ulangi sinkron penuh
+      if (sv && cloudCols().some(function (c) { return !state[c].length && Object.keys(sv.k[c] || {}).length; })) sv = null;
+      CLOUD.since = sv ? sv.t : {};
+      if (sv) cloudCols().forEach(function (c) { CLOUD.known[c] = sv.k[c] || {}; });
+      if (sv && sv.all) CLOUD.full = 'ok';
       cloudCols().forEach(function (c) {
-        var q = cloudCol(c);
-        if (CLOUD_WIN[c]) q = q.where(CLOUD_WIN[c], '>=', CLOUD.cutoff);
-        var unsub = q.onSnapshot(function (snap) {
+        var q = cloudCol(c), delta = !!CLOUD.since[c];
+        if (delta) q = q.where('_u', '>', firebase.firestore.Timestamp.fromMillis(CLOUD.since[c] - 300000));
+        else if (CLOUD_WIN[c]) q = q.where(CLOUD_WIN[c], '>=', CLOUD.cutoff);
+        var unsub = q.onSnapshot({ includeMetadataChanges: true }, function (snap) {
+          var newest = 0;
           snap.docChanges().forEach(function (ch) {
             var id = ch.doc.id;
             var idx = state[c].findIndex(function (r) { return r.id && cloudDocId(r.id) === id; });
-            if (ch.type === 'removed') {
+            if (ch.type === 'removed' && delta) return;
+            var d = ch.doc.data();
+            if (d._u && d._u.toMillis) newest = Math.max(newest, d._u.toMillis());
+            if (ch.type === 'removed' || d._del) {
               delete CLOUD.known[c][id];
               if (idx > -1) state[c].splice(idx, 1);
             } else {
-              var d = ch.doc.data();
-              CLOUD.known[c][id] = cloudStable(d);
+              cloudClean(d);
+              CLOUD.known[c][id] = cloudSig(cloudStable(d));
               if (idx > -1) state[c][idx] = d; else state[c].push(d);
             }
           });
+          if (!snap.metadata.fromCache) CLOUD.since[c] = Math.max(CLOUD.since[c] || Date.now() - 86400000, newest);
+          // simpan data dulu, baru catatan sinkron
+          saveJSON(KEYS[c.toUpperCase()], state[c]);
+          syncSave();
           if (!CLOUD.ready[c]) CLOUD.ready[c] = true;
           cloudSetStatus('Tersambung ✓ (' + new Date().toTimeString().slice(0, 5) + ')');
           cloudRefreshUI();
@@ -2233,13 +2257,16 @@
           state[r.c].forEach(function (x, i) { if (x.id) pos[cloudDocId(x.id)] = i; });
           r.snap.forEach(function (doc) {
             var d = doc.data();
-            CLOUD.known[r.c][doc.id] = cloudStable(d);
+            if (d._del) return;
+            cloudClean(d);
+            CLOUD.known[r.c][doc.id] = cloudSig(cloudStable(d));
             if (pos[doc.id] !== undefined) state[r.c][pos[doc.id]] = d; else state[r.c].push(d);
           });
         });
         CLOUD.full = 'ok';
         saveJSON(KEYS.ORDERS, state.orders);
         saveJSON(KEYS.EXPENSES, state.expenses);
+        syncSave();
         if (done) done();
       }).catch(function () {
         if (CLOUD.uid !== uid) return;
@@ -2304,7 +2331,8 @@
               if (CLOUD.base[c][id] === undefined) { CLOUD.base[c][id] = s; return; }
               if (CLOUD.base[c][id] === s) return;
             }
-            if (CLOUD.known[c][id] !== s) { ops.push({ c: c, id: id, s: s }); CLOUD.known[c][id] = s; }
+            var g = cloudSig(s);
+            if (CLOUD.known[c][id] !== g) { ops.push({ c: c, id: id, s: s }); CLOUD.known[c][id] = g; }
           });
           if (!isStaff()) Object.keys(CLOUD.known[c]).forEach(function (id) {
             if (!seen[id]) { ops.push({ c: c, id: id, del: true }); delete CLOUD.known[c][id]; }
@@ -2314,10 +2342,18 @@
           var batch = CLOUD.db.batch();
           ops.slice(i, i + 400).forEach(function (o) {
             var ref = cloudCol(o.c).doc(o.id);
-            if (o.del) batch.delete(ref); else batch.set(ref, JSON.parse(o.s));
+            var now = firebase.firestore.FieldValue.serverTimestamp();
+            if (o.del) batch.set(ref, { _del: true, _u: now }, { merge: true });
+            else { var data = JSON.parse(o.s); data._u = now; batch.set(ref, data); }
           });
-          batch.commit().catch(function (e) { cloudSetStatus('Gagal simpan: ' + e.code); });
+          batch.commit().catch(function (e) {
+            // gagal: buang catatan sinkron agar dicek ulang saat dibuka lagi
+            try { localStorage.removeItem(syncKey()); } catch (x) {}
+            CLOUD.since = {};
+            cloudSetStatus('Gagal simpan: ' + e.code);
+          });
         }
+        if (ops.length) syncSave();
       }, 400);
     }
 
@@ -5818,7 +5854,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v161';
+    var APP_VERSION = 'Q.v162';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
@@ -6559,7 +6595,9 @@
       cloudCol('orders').where('createdAt', '>=', from).where('createdAt', '<=', end).get().then(function (snap) {
         snap.forEach(function (doc) {
           var d = doc.data(), id = doc.id;
-          CLOUD.known.orders[id] = cloudStable(d);
+          if (d._del) return;
+          cloudClean(d);
+          CLOUD.known.orders[id] = cloudSig(cloudStable(d));
           var i = state.orders.findIndex(function (r) { return r.id && cloudDocId(r.id) === id; });
           if (i > -1) state.orders[i] = d; else state.orders.push(d);
         });
