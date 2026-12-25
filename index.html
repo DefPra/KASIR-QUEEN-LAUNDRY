@@ -586,6 +586,75 @@
     #modal-wrap > div:has(.oh-wrap)::before { height: 150px; background: rgb(var(--pa-rgb) / .3); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 100' preserveAspectRatio='none'%3E%3Cpath d='M0 30Q42 6 85 30T170 30L170 100L0 100Z' fill='black'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 100' preserveAspectRatio='none'%3E%3Cpath d='M0 30Q42 6 85 30T170 30L170 100L0 100Z' fill='black'/%3E%3C/svg%3E"); }
     #modal-wrap > div:has(.oh-wrap)::after { height: 100px; background: rgb(var(--p-rgb) / .22); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 100' preserveAspectRatio='none'%3E%3Cpath d='M0 40Q42 16 85 40T170 40L170 100L0 100Z' fill='black'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 100' preserveAspectRatio='none'%3E%3Cpath d='M0 40Q42 16 85 40T170 40L170 100L0 100Z' fill='black'/%3E%3C/svg%3E"); }
   </style>
+  <style id="iron-theme">
+    /* ===== TAMPILAN SETRIKA HARI INI: tata letak asli, gaya 3D (timbul) dan inset. Hanya tampilan. ===== */
+    .iron-wrap { padding: 2px 2px 16px; }
+    .iron-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 12px; }
+    .iron-center { flex: 1; text-align: center; min-width: 0; }
+    .iron-lbl2 { font-size: 10.5px; color: #64748b; }
+    .iron-date { font-size: 14px; font-weight: 800; color: var(--pdd); margin-top: 2px; }
+    .iron-today { font-size: 10.5px; font-weight: 700; color: var(--pd); margin-top: 2px; }
+    .iron-back { font-size: 10.5px; font-weight: 700; color: var(--pd); text-decoration: underline; margin-top: 2px; }
+    .iron-pill { padding: 8px 14px; border-radius: 16px; font-size: 12px; font-weight: 800; color: var(--pdd); flex-shrink: 0;
+      background: linear-gradient(160deg, #ffffff, #e9eef5);
+      box-shadow: 0 5px 0 #c9d3e0, 0 9px 16px rgb(15 23 42 / .14), inset 0 1px 0 #fff;
+      transition: transform .12s ease, box-shadow .12s ease; }
+    .iron-pill:active { transform: translateY(3px); box-shadow: 0 2px 0 #c9d3e0, 0 4px 8px rgb(15 23 42 / .12), inset 0 1px 0 #fff; }
+    .iron-count { font-size: 12px; font-weight: 700; color: #475569; margin: 2px 2px 10px; }
+    .iron-list { display: flex; flex-direction: column; gap: 14px; }
+    .iron-card { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px; border-radius: 22px;
+      background: linear-gradient(160deg, #ffffff 0%, #eef2f8 100%);
+      box-shadow: 0 7px 0 #d3dbe7, 0 14px 24px rgb(15 23 42 / .13), inset 0 2px 0 #fff; }
+    .iron-card.iron-prio { background: linear-gradient(160deg, #fbf5ff 0%, #efe3ff 100%);
+      box-shadow: 0 7px 0 #cdb3ea, 0 14px 24px rgb(126 34 206 / .16), inset 0 2px 0 #fff; }
+    .iron-name { font-size: 14.5px; font-weight: 800; color: var(--pdd); line-height: 1.25; word-break: break-word; }
+    .iron-tag { font-size: 9.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #7e22ce; color: #fff; vertical-align: middle; }
+    .iron-sub { font-size: 11px; color: #64748b; margin-top: 3px; line-height: 1.45; }
+    .iron-prod { margin-top: 8px; padding: 8px 12px; border-radius: 16px; background: #e6ecf4;
+      box-shadow: inset 3px 3px 6px rgb(15 23 42 / .14), inset -3px -3px 6px rgb(255 255 255 / .95); }
+    .iron-item { font-size: 12.5px; color: #334155; font-weight: 600; padding: 2px 0; }
+    .iron-del { flex-shrink: 0; align-self: center; padding: 8px 14px; border-radius: 14px; font-size: 12px; font-weight: 800; color: #be123c;
+      background: linear-gradient(160deg, #fff, #fde7ec); box-shadow: 0 4px 0 #f1b9c6, 0 8px 12px rgb(190 18 60 / .14), inset 0 1px 0 #fff;
+      transition: transform .12s ease, box-shadow .12s ease; }
+    .iron-del:active { transform: translateY(3px); box-shadow: 0 1px 0 #f1b9c6, inset 0 1px 0 #fff; }
+    .iron-empty { padding: 24px 16px; text-align: center; font-size: 13.5px; color: #64748b; border-radius: 22px; background: #e6ecf4;
+      box-shadow: inset 3px 3px 6px rgb(15 23 42 / .14), inset -3px -3px 6px rgb(255 255 255 / .95); }
+    .iron-foot { font-size: 11px; color: #64748b; text-align: center; padding: 10px 12px 0; }
+  </style>
+  <style id="est-compact">
+    /* ===== CUCIAN MASUK (ESTIMASI): tampilan dibuat lebih ringkas agar tidak perlu banyak scroll. Hanya tampilan. ===== */
+    #estimasi-body { padding: 8px 12px 28px; }
+    #estimasi-body .est-date { gap: 8px; padding: 8px 10px; border-radius: 18px; }
+    #estimasi-body .est-date-ic { width: 30px; height: 30px; border-radius: 11px; }
+    #estimasi-body .est-date-ic svg { width: 15px; height: 15px; }
+    #estimasi-body .est-cap { font-size: 10px; }
+    #estimasi-body .est-date-txt { font-size: 13px; margin-top: 0; }
+    #estimasi-body .est-date-input { width: 110px; font-size: 11px; padding: 5px 8px; }
+    #estimasi-body .est-filter { margin-top: 8px; gap: 6px; }
+    #estimasi-body .est-step { padding: 8px 11px; font-size: 11.5px; }
+    #estimasi-body .est-select { padding: 8px 30px 8px 14px; font-size: 12.5px; }
+    #estimasi-body .est-select-ic { right: 11px; }
+    #estimasi-body .est-summary { margin-top: 8px; padding: 10px 12px; border-radius: 20px; }
+    #estimasi-body .est-sum-top { font-size: 11px; margin-bottom: 6px; }
+    #estimasi-body .est-sum-row { gap: 6px; }
+    #estimasi-body .est-sum-box { padding: 6px 8px; border-radius: 14px; }
+    #estimasi-body .est-sum-num { font-size: 14px; }
+    #estimasi-body .est-sum-rp .est-sum-num { font-size: 13px; }
+    #estimasi-body .est-sum-lbl { font-size: 10px; margin-top: 1px; }
+    #estimasi-body .est-list { gap: 7px; margin-top: 8px; }
+    #estimasi-body .est-card { padding: 9px 10px 9px 14px; border-radius: 18px; }
+    #estimasi-body .est-card::before { top: 10px; bottom: 10px; }
+    #estimasi-body .est-id { font-size: 10px; padding: 1px 7px; }
+    #estimasi-body .est-name { font-size: 13.5px; margin-top: 3px; }
+    #estimasi-body .est-meta { font-size: 11px; margin-top: 1px; }
+    #estimasi-body .est-meta span { font-size: 10px; }
+    #estimasi-body .est-price { font-size: 13px; }
+    #estimasi-body .est-time { font-size: 10px; margin-top: 1px; }
+    #estimasi-body .est-card .mt-2\.5 { margin-top: 5px; }
+    #estimasi-body .est-card .gap-1\.5 { gap: 4px; }
+    #estimasi-body .est-badge { padding: 2px 8px; font-size: 10px; }
+    #estimasi-body .est-empty { margin-top: 8px; padding: 16px 14px; gap: 6px; }
+  </style>
   <style id="kas-theme">
     /* ===== TAMPILAN KAS HARI INI: kaca + kartu bulat, sama dengan Estimasi. Hanya tampilan. ===== */
     .kas-wrap { padding: 12px 14px 0; display: flex; flex-direction: column; gap: 10px; }
@@ -4671,23 +4740,31 @@
       rows = sortPrioFirst(rows, function (r) { return r.o; });
       var html = rows.map(function (r) {
         var lines = r.its.map(function (it) {
-          return '<div class="text-slate-600">' + esc(it.name) + ' &bull; ' + formatQty(trunc2(it.qty)) + ' ' + esc(unitLbl(it.unit)) + '</div>';
+          return '<div class="iron-item">' + esc(it.name) + ' &bull; ' + formatQty(trunc2(it.qty)) + ' ' + esc(unitLbl(it.unit)) + '</div>';
         }).join('');
-        return '<div class="flex items-start justify-between gap-2 p-2.5 rounded-xl border border-slate-200"><div class="min-w-0"><div class="font-bold text-slate-900 break-words">' + esc(r.o.customer) + wetTag(r.o) + (r.o.priority ? ' <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 align-middle">PRIORITAS</span>' : '') + '</div><div class="text-[11px] text-slate-400">' + esc(r.o.id) + ' &bull; ' + esc(r.o.estimation || '') + ' &bull; Ambil: ' + esc(formatIronDateLabel(r.o.estimatedFinishDate)) + '</div>' + lines + (prioNoteHtml(r.o) ? '<div class="mt-1.5">' + prioNoteHtml(r.o) + '</div>' : '') + '</div>' +
-          '<button type="button" onclick="confirmIronHide(\'' + esc(r.o.id) + '\')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-bold border border-rose-200">Hapus</button></div>';
-      }).join('') || '<div class="text-center text-slate-500 py-6">Belum ada setrikaan yang jatuh tempo pada tanggal ini</div>';
-      var btnCls = 'px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50';
+        return '<div class="iron-card' + (r.o.priority ? ' iron-prio' : '') + '">' +
+          '<div class="min-w-0 flex-1">' +
+            '<div class="iron-name">' + esc(r.o.customer) + wetTag(r.o) + (r.o.priority ? ' <span class="iron-tag">PRIORITAS</span>' : '') + '</div>' +
+            '<div class="iron-sub">' + esc(r.o.id) + ' &bull; ' + esc(r.o.estimation || '') + ' &bull; Ambil: ' + esc(formatIronDateLabel(r.o.estimatedFinishDate)) + '</div>' +
+            '<div class="iron-prod">' + lines + '</div>' +
+            (prioNoteHtml(r.o) ? '<div class="mt-1.5">' + prioNoteHtml(r.o) + '</div>' : '') +
+          '</div>' +
+          '<button type="button" onclick="confirmIronHide(\'' + esc(r.o.id) + '\')" class="iron-del">Hapus</button>' +
+        '</div>';
+      }).join('') || '<div class="iron-empty">Belum ada setrikaan yang jatuh tempo pada tanggal ini</div>';
       var isToday = today === realToday;
-      var nav = '<div class="flex items-center justify-between gap-2">' +
-        '<button type="button" onclick="stepIronDate(-1)" class="' + btnCls + '">&lsaquo; Prev</button>' +
-        '<div class="flex-1 text-center"><div class="text-[10.5px] text-slate-400">Estimasi Pengambilan</div>' +
-        '<div class="font-bold text-slate-900 text-[13px]">' + esc(formatIronDateLabel(today)) + '</div>' +
-        (isToday ? '<div class="text-[10.5px] font-semibold text-[color:var(--pd)]">Hari ini</div>' : '<button type="button" onclick="openIronModal()" class="text-[10.5px] font-semibold text-[color:var(--pd)] underline">Kembali ke hari ini</button>') +
+      var nav = '<div class="iron-nav">' +
+        '<button type="button" onclick="stepIronDate(-1)" class="iron-pill">&lsaquo; Prev</button>' +
+        '<div class="iron-center"><div class="iron-lbl2">Estimasi Pengambilan</div>' +
+        '<div class="iron-date">' + esc(formatIronDateLabel(today)) + '</div>' +
+        (isToday ? '<div class="iron-today">Hari ini</div>' : '<button type="button" onclick="openIronModal()" class="iron-back">Kembali ke hari ini</button>') +
         '</div>' +
-        '<button type="button" onclick="stepIronDate(1)" class="' + btnCls + '">Next &rsaquo;</button></div>';
+        '<button type="button" onclick="stepIronDate(1)" class="iron-pill">Next &rsaquo;</button></div>';
       openModal('Setrika Hari Ini',
-        '<div class="space-y-2 text-xs">' + nav + '<div class="font-semibold text-slate-600">' + rows.length + ' order estimasi pengambilan ' + (isToday ? 'hari ini' : 'pada tanggal ini') + '</div>' + html +
-        '<div class="text-[11px] text-slate-400">Tombol Hapus hanya menghilangkan order dari daftar ini, order tidak terhapus.</div></div>');
+        '<div class="iron-wrap space-y-2 text-xs">' + nav +
+        '<div class="iron-count">' + rows.length + ' order estimasi pengambilan ' + (isToday ? 'hari ini' : 'pada tanggal ini') + '</div>' +
+        '<div class="iron-list">' + html + '</div>' +
+        '<div class="iron-foot">Tombol Hapus hanya menghilangkan order dari daftar ini, order tidak terhapus.</div></div>');
     }
 
     function ironHide(id) {
