@@ -525,7 +525,7 @@
     @media (prefers-reduced-motion: reduce) { .est-card, .est-step, #estimasi-screen .est-hbtn { transition: none !important; } }
   </style>
   <style id="oh-theme">
-    /* ===== TAMPILAN ORDER HARI INI: kaca + kartu bulat, sama dengan Estimasi. Hanya tampilan. ===== */
+    /* ===== TAMPILAN ORDER HARI INI: kartu kaca dengan aksen warna, gaya inset untuk tanggal/produk/total. Hanya tampilan. ===== */
     #modal-wrap > div:has(.oh-wrap) {
       background:
         radial-gradient(60% 30% at 95% 0%, rgb(var(--pa-rgb) / .6), transparent 70%),
@@ -542,32 +542,39 @@
       width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center;
       border-radius: 12px; background: rgb(var(--p-rgb) / .1); color: var(--p);
     }
-    #modal-wrap > div:has(.oh-wrap) #modal-content { padding: 10px 12px 14px; }
-    .oh-count { font-size: 11.5px; color: #475569; margin: 2px 2px 8px; }
-    .oh-count-num { display: inline-block; min-width: 24px; text-align: center; padding: 1px 9px; margin-right: 4px; border-radius: 999px; color: #fff; font-weight: 800;
-      background: linear-gradient(135deg, var(--pm), var(--pd)); }
-    .oh-list { display: flex; flex-direction: column; gap: 8px; }
-    .oh-card { padding: 11px; border-radius: 22px; display: flex; flex-direction: column; gap: 8px;
-      background: rgb(255 255 255 / .74); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-      border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi), 0 4px 14px rgb(var(--pdd-rgb) / .08); }
-    .oh-no { width: 25px; height: 25px; flex-shrink: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 800; color: #fff;
-      background: linear-gradient(135deg, var(--pm), var(--pd)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4); }
-    .oh-name { font-size: 14.5px; font-weight: 800; color: var(--pdd); line-height: 1.25; }
-    .oh-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11px; color: #1e293b; }
-    .oh-chip { background: rgb(var(--p-rgb) / .08); border: .5px solid rgb(var(--p-rgb) / .14); border-radius: 15px; padding: 6px 9px; min-width: 0; font-weight: 600; }
-    .oh-lbl { font-size: 9.5px; font-weight: 700; color: #64748b; margin-bottom: 2px; letter-spacing: .01em; }
-    .oh-prod { font-size: 11px; color: #334155; display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; border-radius: 15px; background: rgb(255 255 255 / .6); }
-    .oh-total { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 800; color: #be123c; background: rgb(244 63 94 / .1); }
+    #modal-wrap > div:has(.oh-wrap) #modal-content { padding: 12px 12px 18px; }
+    .oh-count { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; font-weight: 600; color: #475569; margin: 2px 4px 12px; }
+    .oh-count-num { display: inline-block; min-width: 28px; text-align: center; padding: 2px 10px; border-radius: 999px; color: #fff; font-weight: 800; font-size: 12.5px;
+      background: linear-gradient(135deg, var(--pm), var(--pd)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 4px 10px rgb(var(--pdd-rgb) / .25); }
+    .oh-list { display: flex; flex-direction: column; gap: 12px; }
+    .oh-card { position: relative; overflow: hidden; padding: 14px 14px 12px 16px; border-radius: 24px; display: flex; flex-direction: column; gap: 11px;
+      background: linear-gradient(160deg, rgb(255 255 255 / .92), rgb(255 255 255 / .66));
+      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      border: .5px solid var(--gm-edge);
+      box-shadow: var(--gm-hi), 0 10px 24px rgb(var(--pdd-rgb) / .10); }
+    .oh-card::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0;
+      background: linear-gradient(180deg, var(--pm), var(--pd)); }
+    .oh-card.oh-prio { border-color: rgb(192 132 252 / .5);
+      box-shadow: var(--gm-hi), 0 0 0 1.5px rgb(192 132 252 / .45), 0 12px 26px rgb(126 34 206 / .14); }
+    .oh-card.oh-prio::before { background: linear-gradient(180deg, #c084fc, #7e22ce); }
+    .oh-no { width: 28px; height: 28px; flex-shrink: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff;
+      background: linear-gradient(135deg, var(--pm), var(--pd)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 3px 8px rgb(var(--pdd-rgb) / .25); }
+    .oh-name { font-size: 15px; font-weight: 800; color: var(--pdd); line-height: 1.25; letter-spacing: -.01em; }
+    .oh-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; color: #1e293b; }
+    .oh-chip { padding: 8px 10px; min-width: 0; font-weight: 600; border-radius: 16px; border: none; background: rgb(var(--p-rgb) / .07); }
+    .oh-lbl { font-size: 9px; font-weight: 800; color: #64748b; margin-bottom: 3px; letter-spacing: .06em; text-transform: uppercase; }
+    .oh-meta { font-size: 11px; color: #64748b; padding-bottom: 7px; margin-bottom: 1px; border-bottom: .5px dashed rgb(var(--p-rgb) / .22); line-height: 1.4; }
+    .oh-meta b { color: #1e293b; font-weight: 700; }
+    .oh-prod { font-size: 12px; color: #334155; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 18px; background: rgb(var(--p-rgb) / .05); }
+    .oh-total { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; color: #be123c; background: rgb(244 63 94 / .08); }
     /* Gaya inset (cekung) untuk kotak tanggal, produk, dan total di Order Hari Ini. Hanya tampilan. */
     .oh-chip, .oh-prod, .oh-total { border-color: transparent;
       box-shadow: inset 3px 3px 6px rgb(15 23 42 / .13), inset -3px -3px 6px rgb(255 255 255 / .95); }
-    .oh-chip { background: rgb(var(--p-rgb) / .07); }
-    .oh-prod { background: rgb(var(--p-rgb) / .05); }
     .oh-total { box-shadow: inset 3px 3px 6px rgb(190 18 60 / .18), inset -3px -3px 6px rgb(255 255 255 / .95); }
     .oh-empty { margin-top: 6px; padding: 28px 18px; text-align: center; font-size: 14px; color: #64748b; border-radius: 28px;
       background: rgb(255 255 255 / .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: .5px solid var(--gm-edge); box-shadow: var(--gm-hi); }
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .oh-card, .oh-empty { background: rgb(255 255 255 / .95); } }
-      #modal-wrap > div:has(.oh-wrap) .text-\[11\.5px\] { font-size: 10.5px; }
+    #modal-wrap > div:has(.oh-wrap) .text-\[11\.5px\] { font-size: 11px; }
     #modal-wrap > div:has(.oh-wrap) .oh-card .text-\[10\.5px\] { font-size: 9.5px; }
       /* Background gelombang air (ide nomor 2): hanya tampilan, mengikuti warna tema. */
     #modal-wrap > div:has(.oh-wrap) { position: relative; }
@@ -3649,17 +3656,16 @@
             }).join('') || '<div class="text-slate-400">-</div>';
             var est = o.estimatedFinishDate ? formatIronDateLabel(o.estimatedFinishDate) : (o.estimation || '-');
             var ohPrio = !!o.priority;
-            return '<div class="oh-card"' + (ohPrio ? ' style="box-shadow:0 0 0 2px #d8b4fe, 0 6px 18px rgb(142 75 150 / .18)"' : '') + '>' +
+            return '<div class="oh-card' + (ohPrio ? ' oh-prio' : '') + '">' +
               '<div class="flex items-center gap-2.5" style="cursor:pointer" onclick="openDetailFromModal(' + state.orders.indexOf(o) + ', openOrderHariIniModal)">' +
                 '<span class="oh-no">' + ohNo[o.id] + '</span>' +
                 '<div class="oh-name break-words">' + esc(o.customer || 'Pelanggan') + wetTag(o) + '</div>' +
                 (ohPrio ? '<span class="shrink-0 text-[10.5px] font-extrabold px-2.5 py-1 rounded-full bg-purple-100 text-purple-800" style="margin-left:auto">PRIORITAS</span>' : '') +
               '</div>' +
-              '<div class="oh-dates">' +
-                '<div class="oh-chip"><div class="oh-lbl">Tanggal Masuk</div>' + esc(String(o.createdAt || '').slice(0, 16)) + '</div>' +
-                '<div class="oh-chip"><div class="oh-lbl">Estimasi Selesai</div>' + esc(est) + '</div>' +
-              '</div>' +
-              '<div class="oh-prod"><div class="oh-lbl">Produk</div>' + items + '</div>' +
+              '<div class="oh-prod"><div class="oh-lbl">Produk</div>' +
+                '<div class="oh-meta">Masuk: <b>' + esc(o.createdAt ? formatIronDateLabel(String(o.createdAt).slice(0, 10)) + ' ' + String(o.createdAt).slice(11, 16) : '-') + '</b></div>' +
+                '<div class="oh-meta">Selesai: <b>' + esc(est) + '</b></div>' +
+                items + '</div>' +
               (ohPrio && String(o.notes || '').trim()
                 ? '<div class="rounded-xl bg-purple-50 border border-purple-200 px-3 py-2 text-[12.5px] text-purple-900 break-words"><span class="font-bold">Catatan:</span> ' + esc(String(o.notes).trim()) + '</div>'
                 : '') +
@@ -5580,7 +5586,8 @@
     }
     function openNotifModal() {
       updateNotifBell();
-      var rows = notifList().map(function (r) {
+      var list = notifList();
+      var card = function (r) {
         var o = r.o, tag = function (t, c) { return '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ' + c + '">' + t + '</span>'; };
         return '<button type="button" onclick="openDetailFromModal(' + r.i + ', openNotifModal)" class="w-full text-left p-2.5 rounded-xl border bg-white ' + (o.priority ? 'border-purple-300' : 'border-amber-300') + '">' +
           '<span class="flex items-center gap-1.5 flex-wrap"><span class="font-bold text-[14px] text-slate-900 break-words">' + esc(o.customer || 'Pelanggan') + '</span>' +
@@ -5589,7 +5596,28 @@
           '<span class="block text-[11px] text-slate-500">' + esc(o.status || '') + ' &bull; selesai ' + esc(o.estimatedFinishDate ? formatIronDateLabel(o.estimatedFinishDate) : '-') + '</span>' +
           (String(o.notes || '').trim() ? '<span class="block mt-1 px-2 py-1 rounded-lg bg-purple-50 border border-purple-200 text-[12px] text-purple-900 break-words" style="display:block;white-space:pre-line"><b>Catatan:</b> ' + esc(String(o.notes).trim()) + '</span>' : '') +
           '</button>';
-      }).join('');
+      };
+      // Kelompokkan per tanggal selesai (urut naik), tanggal kosong di paling bawah
+      var groupByDate = function (arr) {
+        var keys = [], map = {};
+        arr.forEach(function (r) {
+          var k = r.o.estimatedFinishDate || '';
+          if (!map[k]) { map[k] = []; keys.push(k); }
+          map[k].push(r);
+        });
+        keys.sort(function (a, b) { if (!a) return 1; if (!b) return -1; return a.localeCompare(b); });
+        return keys.map(function (k) {
+          return '<div class="text-[11px] font-extrabold text-slate-500 pt-1">' + esc(k ? formatIronDateLabel(k) : 'Tanggal belum diisi') + '</div>' +
+            map[k].map(card).join('');
+        }).join('');
+      };
+      var section = function (title, arr, cls) {
+        return arr.length ? '<div class="font-extrabold text-[12px] pt-1 ' + cls + '">' + title + ' (' + arr.length + ')</div>' + groupByDate(arr) : '';
+      };
+      // Prioritas dipisah dari Express; order yang keduanya masuk bagian Prioritas
+      var prio = list.filter(function (r) { return r.o.priority; });
+      var exp = list.filter(function (r) { return !r.o.priority && r.exp; });
+      var rows = section('PRIORITAS', prio, 'text-purple-800') + section('EXPRESS', exp, 'text-amber-800');
       openModal('Express & Prioritas', '<div class="nf-wrap space-y-2 text-xs">' + (rows || '<div class="text-center text-slate-500 py-4">Belum ada order express atau prioritas.</div>') + '</div>');
       notifFx();
     }
@@ -5854,7 +5882,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v162';
+    var APP_VERSION = 'Q.v163';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
