@@ -2486,6 +2486,64 @@
 
     window.addEventListener('load', function () { setTimeout(function () { cloudConnect(true); }, 600); setTimeout(function () { if (!window.AndroidPrinter) printerAutoConnect(); }, 1500); });
 
+    // Alamat halaman status pelanggan (ganti NAMA-SITUS dengan nama situs Netlify Anda, akhiri dengan garis miring)
+    var STATUS_PAGE_URL = 'https://queenlaundry-cek.netlify.app/';
+    var PUBLIC_STATUS_COL = 'public_status';
+    var PUBLIC_STATUS_MAX_AGE_DAYS = 90;
+
+    // Token acak untuk tautan status pelanggan (minimal 16 karakter, hanya huruf, angka, tanda hubung)
+    function makePublicToken() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID().replace(/-/g, '');
+      return Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    }
+
+    // Menulis ke public_status hanya order yang datanya berubah sejak sinkron terakhir.
+    // Hanya field yang boleh dilihat pelanggan yang dikirim: nama, nomor order, status, estimasi.
+    var publicStatusT = null;
+    function publicStatusSync() {
+      if (!CLOUD.db || !CLOUD.uid) return;
+      var sigKey = 'ql_pubsig_' + (CLOUD.dataUid || CLOUD.uid);
+      var sigMap = {};
+      try { sigMap = JSON.parse(localStorage.getItem(sigKey) || '{}') || {}; } catch (e) { sigMap = {}; }
+
+      var cutoff = new Date(Date.now() - PUBLIC_STATUS_MAX_AGE_DAYS * 86400000).toISOString().slice(0, 10);
+      var batch = CLOUD.db.batch();
+      var count = 0;
+      var tokenBaru = false;
+
+      state.orders.forEach(function (o) {
+        if (!o || !o.id) return;
+        if (!o.publicToken) { o.publicToken = makePublicToken(); tokenBaru = true; }
+        if (String(o.createdAt || '').slice(0, 10) < cutoff) return;
+
+        var payload = {
+          nama: String(o.customer || ''),
+          orderId: String(o.id),
+          status: String(o.status || ''),
+          estimasi: String(o.estimatedFinishDate || o.estimation || '')
+        };
+        var sig = cloudSig(JSON.stringify(payload));
+        if (sigMap[o.publicToken] === sig) return;
+
+        payload.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
+        batch.set(CLOUD.db.collection(PUBLIC_STATUS_COL).doc(o.publicToken), payload);
+        sigMap[o.publicToken] = sig;
+        count++;
+      });
+
+      if (tokenBaru) { try { saveJSON(KEYS.ORDERS, state.orders); } catch (e) {} }
+      if (!count) return;
+      batch.commit().then(function () {
+        try { localStorage.setItem(sigKey, JSON.stringify(sigMap)); } catch (e) {}
+      }).catch(function () {
+        /* gagal: akan dicoba lagi pada perubahan berikutnya */
+      });
+    }
+    function publicStatusSyncSoon() {
+      clearTimeout(publicStatusT);
+      publicStatusT = setTimeout(publicStatusSync, 1200);
+    }
+
     function persistAll() {
       saveJSON(KEYS.META, state.meta);
       saveJSON(KEYS.CUSTOMERS, state.customers);
@@ -2495,6 +2553,7 @@
       saveJSON(KEYS.PRINTER, state.printer);
       saveJSON(KEYS.LOCATION, state.location);
       if (typeof cloudPush === 'function') cloudPush();
+      try { publicStatusSyncSoon(); } catch (e) {}
       try { updateNotifBell(); } catch (e) {}
     }
 
@@ -5977,7 +6036,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v163';
+    var APP_VERSION = 'Q.v164';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
@@ -7673,6 +7732,7 @@
             '<button type="button" onclick="openPrintPreview(' + idx + ',\'label\')" class="bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">Cetak Label</button>' +
           
             '<button type="button" onclick="sendOrderWA(' + idx + ',false)" class="bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">Kirim Nota WA</button>' +
+            '<button type="button" onclick="sendStatusLinkWA(' + idx + ')" class="bg-[#2b7a5b] hover:bg-[#216148] py-2.5 px-2 text-center leading-tight rounded-xl">Kirim Link Status</button>' +
             '<button type="button" onclick="copyOrderPhone(' + idx + ')" class="bg-[#6c427a] hover:bg-[#573463] py-2.5 px-2 text-center leading-tight rounded-xl">Copy No HP</button>' +
             (o.status === 'Selesai'
               ? '<button type="button" onclick="waNotifyDone(' + idx + ')" class="bg-[#2b7a5b] hover:bg-[#216148] py-2.5 px-2 text-center leading-tight rounded-xl">Kabari Selesai (WA)</button>'
@@ -8308,6 +8368,28 @@
     }
 
     // Handler utama tombol Kirim Nota WA dan Kirim Nota Alternatif: langsung kirim tanpa modal pemblokir bila nomor valid
+    function sendStatusLinkWA(idx) {
+      var o = state.orders[idx];
+      if (!o) return;
+      if (!CLOUD.db || !CLOUD.uid) {
+        showToast('Aktifkan Sinkronisasi Cloud dulu agar link status bisa dibuka');
+        return;
+      }
+      if (!o.publicToken) { o.publicToken = makePublicToken(); persistAll(); }
+      var resolved = resolveOrderWhatsAppNumber(o);
+      if (!resolved.normalized) {
+        openWhatsAppPhoneModal(idx, false);
+        return;
+      }
+      publicStatusSync(); // pastikan dokumen status sudah dikirim sebelum link dibuka pelanggan
+      var link = STATUS_PAGE_URL + '?kode=' + encodeURIComponent(o.publicToken);
+      var msg = 'Halo kak *' + (o.customer || '') + '*, berikut link untuk memantau progres cucian nota *' + o.id + '* di ' +
+        (state.meta.outlet || 'Queen Laundry') + ':\n' + link;
+      showToast('Mengirim link status ke WA +' + resolved.normalized + '...');
+      launchWhatsAppUrl(resolved.normalized, msg, o);
+      openDetailScreenByIndex(idx);
+    }
+
     function sendOrderWA(idx, isAlt) {
       var o = state.orders[idx];
       if (!o) return;
