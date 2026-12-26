@@ -5764,7 +5764,7 @@
     }
     function notifList() {
       return state.orders.map(function (o, i) {
-        if (!o || o.status === 'Ambil') return null;
+        if (!o || o.status === 'Ambil' || o.status === 'Selesai') return null;
         var m = notifMatches(o);
         var exp = m.length > 0 || (!!o.estManual && o.packageDays === 0);
         return (exp || o.priority) ? { o: o, i: i, exp: exp, items: m } : null;
@@ -6078,7 +6078,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v168';
+    var APP_VERSION = 'Q.v169';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
