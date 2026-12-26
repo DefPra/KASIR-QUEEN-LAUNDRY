@@ -6078,7 +6078,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v167';
+    var APP_VERSION = 'Q.v168';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
@@ -8126,11 +8126,11 @@
       L.push('------------------------------');
       if (o.wet) {
         L.push('Total : *Menyusul setelah ' + wetWord(o).toLowerCase() + '*');
+        var lkWet = statusLinkLine(o);
+        if (lkWet) { L.push(''); L.push(lkWet); }
         L.push('');
         L.push(wetWord(o) === 'DITIMBANG' ? 'Pakaian diterima dalam keadaan basah dan akan ditimbang setelah selesai diproses.' : 'Barang akan ' + wetWord(o).toLowerCase() + ' terlebih dahulu, total harga menyusul.');
         L.push('------------------------------');
-        var lk = statusLinkLine(o);
-        if (lk) L.push(lk);
         L.push(footerText());
         return L.join('\n').replace(/ x 0m\u00B2\)/g, '/m\u00B2)').replace(/ x 0(kg)?\)/gi, '/Kg)');
       }
@@ -8138,10 +8138,10 @@
       if (discount > 0) L.push('Diskon : -' + formatRp(discount));
       L.push('Total : *' + formatRp(total) + '*');
       if (!isPaid && paidAmt > 0) L.push('Sisa Bayar : *' + formatRp(total - paidAmt) + '*');
+      var lkNorm = statusLinkLine(o);
+      if (lkNorm) { L.push(''); L.push(lkNorm); }
       L.push('');
       L.push('------------------------------');
-      var lk = statusLinkLine(o);
-      if (lk) L.push(lk);
       L.push(footerText());
       return L.join('\n');
     }
