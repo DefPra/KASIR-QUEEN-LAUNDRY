@@ -6036,7 +6036,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v165';
+    var APP_VERSION = 'Q.v166';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
@@ -7732,7 +7732,6 @@
             '<button type="button" onclick="openPrintPreview(' + idx + ',\'label\')" class="bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">Cetak Label</button>' +
           
             '<button type="button" onclick="sendOrderWA(' + idx + ',false)" class="bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">Kirim Nota WA</button>' +
-            '<button type="button" onclick="sendStatusLinkWA(' + idx + ')" class="bg-[#2b7a5b] hover:bg-[#216148] py-2.5 px-2 text-center leading-tight rounded-xl">Kirim Link Status</button>' +
             '<button type="button" onclick="copyOrderPhone(' + idx + ')" class="bg-[#6c427a] hover:bg-[#573463] py-2.5 px-2 text-center leading-tight rounded-xl">Copy No HP</button>' +
             (o.status === 'Selesai'
               ? '<button type="button" onclick="waNotifyDone(' + idx + ')" class="bg-[#2b7a5b] hover:bg-[#216148] py-2.5 px-2 text-center leading-tight rounded-xl">Kabari Selesai (WA)</button>'
@@ -8088,6 +8087,8 @@
         L.push('');
         L.push(wetWord(o) === 'DITIMBANG' ? 'Pakaian diterima dalam keadaan basah dan akan ditimbang setelah selesai diproses.' : 'Barang akan ' + wetWord(o).toLowerCase() + ' terlebih dahulu, total harga menyusul.');
         L.push('------------------------------');
+        var lk = statusLinkLine(o);
+        if (lk) L.push(lk);
         L.push(footerText());
         return L.join('\n').replace(/ x 0m\u00B2\)/g, '/m\u00B2)').replace(/ x 0(kg)?\)/gi, '/Kg)');
       }
@@ -8097,6 +8098,8 @@
       if (!isPaid && paidAmt > 0) L.push('Sisa Bayar : *' + formatRp(total - paidAmt) + '*');
       L.push('');
       L.push('------------------------------');
+      var lk = statusLinkLine(o);
+      if (lk) L.push(lk);
       L.push(footerText());
       return L.join('\n');
     }
@@ -8368,26 +8371,16 @@
     }
 
     // Handler utama tombol Kirim Nota WA dan Kirim Nota Alternatif: langsung kirim tanpa modal pemblokir bila nomor valid
-    function sendStatusLinkWA(idx) {
-      var o = state.orders[idx];
-      if (!o) return;
-      if (!CLOUD.db || !CLOUD.uid) {
-        showToast('Aktifkan Sinkronisasi Cloud dulu agar link status bisa dibuka');
-        return;
+    // Baris tautan lacak status untuk pelanggan, dicantumkan di nota WhatsApp.
+    // Kosong bila Sinkronisasi Cloud tidak aktif (dokumen status tidak bisa dibuat).
+    function statusLinkLine(o) {
+      if (!CLOUD.db || !CLOUD.uid || !o) return '';
+      if (!o.publicToken) {
+        o.publicToken = makePublicToken();
+        try { saveJSON(KEYS.ORDERS, state.orders); } catch (e) {}
       }
-      if (!o.publicToken) { o.publicToken = makePublicToken(); persistAll(); }
-      var resolved = resolveOrderWhatsAppNumber(o);
-      if (!resolved.normalized) {
-        openWhatsAppPhoneModal(idx, false);
-        return;
-      }
-      publicStatusSync(); // pastikan dokumen status sudah dikirim sebelum link dibuka pelanggan
-      var link = STATUS_PAGE_URL + '?kode=' + encodeURIComponent(o.publicToken);
-      var msg = 'Halo kak *' + (o.customer || '') + '*, berikut link untuk memantau progres cucian nota *' + o.id + '* di ' +
-        (state.meta.outlet || 'Queen Laundry') + ':\n' + link;
-      showToast('Mengirim link status ke WA +' + resolved.normalized + '...');
-      launchWhatsAppUrl(resolved.normalized, msg, o);
-      openDetailScreenByIndex(idx);
+      try { publicStatusSync(); } catch (e) {}
+      return 'Pantau progres cucian Anda:\n' + STATUS_PAGE_URL + '?kode=' + encodeURIComponent(o.publicToken);
     }
 
     function sendOrderWA(idx, isAlt) {
