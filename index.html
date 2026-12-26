@@ -2499,6 +2499,53 @@
 
     // Menulis ke public_status hanya order yang datanya berubah sejak sinkron terakhir.
     // Hanya field yang boleh dilihat pelanggan yang dikirim: nama, nomor order, status, estimasi.
+    // Data yang dikirim ke halaman status pelanggan (koleksi lacak).
+    // Tidak ikut: nomor HP, nama kasir, catatan internal.
+    function publicPayload(o) {
+      var wet = !!o.wet;
+      var subtotal = Number(o.subtotal || o.total || 0);
+      var diskon = Number(o.discount || 0);
+      var total = Math.max(0, subtotal - diskon);
+      var paid = !!o.paid;
+      var dibayar = wet ? 0 : (paid ? total : Number(o.paidAmount || 0));
+      var sisa = 0;
+      if (!wet) { try { sisa = Number(orderSisa(o) || 0); } catch (e) { sisa = Math.max(0, total - dibayar); } }
+      var items = (o.items || []).map(function (it) {
+        return {
+          nama: String(it.name || ''),
+          qty: Number(it.qty || 0),
+          satuan: String(it.unit || ''),
+          harga: Number(it.price || 0),
+          subtotal: Number(it.subtotal || 0)
+        };
+      });
+      (o.inventory || []).forEach(function (inv) {
+        items.push({
+          nama: String(inv.name || ''),
+          qty: Number(inv.qty || 0),
+          satuan: '',
+          harga: Number(inv.price || 0),
+          subtotal: Number(inv.subtotal || 0)
+        });
+      });
+      return {
+        nama: String(o.customer || ''),
+        orderId: String(o.id),
+        status: String(o.status || ''),
+        estimasi: String(o.estimatedFinishDate || o.estimation || ''),
+        tanggal: String(o.createdAt || ''),
+        outlet: String((state.meta && state.meta.outlet) || 'Queen Laundry'),
+        basah: wet,
+        pembayaran: wet ? 'Belum ditimbang' : (paid ? 'Lunas' : 'Belum Lunas'),
+        subtotal: subtotal,
+        diskon: diskon,
+        total: total,
+        dibayar: dibayar,
+        sisaBayar: sisa,
+        items: items
+      };
+    }
+
     var publicStatusT = null;
     function publicStatusSync() {
       if (!CLOUD.db || !CLOUD.uid) return;
@@ -2516,12 +2563,7 @@
         if (!o.publicToken) { o.publicToken = makePublicToken(); tokenBaru = true; }
         if (String(o.createdAt || '').slice(0, 10) < cutoff) return;
 
-        var payload = {
-          nama: String(o.customer || ''),
-          orderId: String(o.id),
-          status: String(o.status || ''),
-          estimasi: String(o.estimatedFinishDate || o.estimation || '')
-        };
+        var payload = publicPayload(o);
         var sig = cloudSig(JSON.stringify(payload));
         if (sigMap[o.publicToken] === sig) return;
 
@@ -6036,7 +6078,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v166';
+    var APP_VERSION = 'Q.v167';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
