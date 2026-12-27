@@ -376,6 +376,57 @@
     .status-tile.active { border-radius: 24px !important; }
     main .bg-slate-50 { background: rgb(255 255 255 / .6) !important; }
 
+    /* Tombol kategori: tidak dipilih = masuk (inset), dipilih = sama dengan Lihat Keranjang */
+    html body #cat-bar > .cat-btn { padding: 10px 0; transition: none !important; animation: none !important; }
+    html body #cat-bar > .cat-btn[aria-pressed="false"] {
+      border: 0 !important; border-radius: 12px !important; font-weight: 600; color: #64748b !important;
+      background: #e9edf3 !important;
+      box-shadow: inset 2px 3px 6px rgb(15 23 42 / .18), inset -2px -2px 5px rgb(255 255 255 / .95) !important;
+    }
+
+    /* Kotak pelanggan di daftar lonceng: gaya masuk (inset) */
+    html body .nf-card {
+      background: #e9edf3 !important; border-radius: 14px !important; transition: none !important;
+      box-shadow: inset 2px 3px 6px rgb(15 23 42 / .18), inset -2px -2px 5px rgb(255 255 255 / .95) !important;
+    }
+
+    /* Kotak Jumlah Item & Total: gaya masuk (inset) */
+    html body #cart-info {
+      background: #e9edf3 !important; border: 0 !important; border-radius: 12px !important;
+      box-shadow: inset 2px 3px 6px rgb(15 23 42 / .18), inset -2px -2px 5px rgb(255 255 255 / .95) !important;
+    }
+    /* Tombol hapus (x): 3D sama dengan tombol cari, warna merah */
+    html body #btn-clear-search { box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 6px 14px rgb(196 75 79 / .28) !important; }
+    html.lf body #btn-clear-search { background-image: linear-gradient(180deg,#e8777b,#c44b4f 55%,#a93c40) !important; box-shadow: var(--b3-col-sh) !important; }
+    html.cl body #btn-clear-search {
+      background-image: linear-gradient(180deg,#e8777b,#c44b4f 55%,#a93c40) !important; border: 0 !important; border-radius: 999px !important;
+      box-shadow: 0 10px 20px rgb(196 75 79 / .38), inset 0 2px 0 rgb(255 255 255 / .4), inset 0 -3px 6px rgb(90 20 25 / .25) !important;
+    }
+
+    /* Tombol status (Proses/Selesai/Ambil): tidak dipilih = masuk (inset) */
+    html body button.status-tile[onclick^="setOrderStatus"]:not(.active) {
+      background: #e9edf3 !important; border: 0 !important; transition: none !important;
+      box-shadow: inset 2px 3px 6px rgb(15 23 42 / .18), inset -2px -2px 5px rgb(255 255 255 / .95) !important;
+    }
+
+    /* Nota PDF & Bayar Sisa: bentuk seperti Update Catatan, warna tetap */
+    html body #detail-screen button.dt-like {
+      border: 0 !important; border-radius: 999px !important;
+      background-image: linear-gradient(135deg, rgb(255 255 255 / .18), rgb(0 0 0 / .2)) !important;
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 8px 18px rgb(15 23 42 / .28) !important;
+    }
+    html body #detail-screen button.dt-like:active { scale: .96; }
+
+    /* Tombol aksi order: hanya warna gradasinya yang sama dengan Update Catatan */
+    html body #detail-screen .act-wrap button {
+      background-image: linear-gradient(135deg, var(--pm), var(--pd)) !important;
+    }
+
+    /* Hapus Transaksi: merah */
+    html body #detail-screen .act-wrap button[onclick^="confirmDeleteOrder"] {
+      background-image: linear-gradient(135deg, #d9534f, #9c2f2f) !important; background-color: #b83b3b !important;
+    }
+
     /* Tab Transaksi */
     #tab-transaksi { background: transparent !important; }
     #prod-list {
@@ -1517,7 +1568,7 @@
         <button type="button" id="btn-select-cust" onclick="openPickCustomerModal()" class="w-full bg-[color:var(--p)] hover:bg-[color:var(--pd)] text-white font-semibold text-[14px] py-2.5 rounded-lg shadow-xs transition">
           Pilih Pelanggan
         </button>
-        <div class="grid grid-cols-2 border border-[color:var(--p)] rounded-xl overflow-hidden text-[13.5px] font-medium text-slate-900 bg-[color:var(--t1)]">
+        <div id="cart-info" class="grid grid-cols-2 border border-[color:var(--p)] rounded-xl overflow-hidden text-[13.5px] font-medium text-slate-900 bg-[color:var(--t1)]">
           <div class="py-2 text-center border-r border-[rgb(var(--p-rgb)/0.4)]">Jumlah Item : <span id="cart-count" class="font-bold">0</span></div>
           <div class="py-2 text-center">Total : <span id="cart-total" class="font-bold">Rp0</span></div>
         </div>
@@ -1527,11 +1578,11 @@
       </div>
 
       <!-- Tab Kategori Produk -->
-      <div class="grid grid-cols-4 border-y border-slate-200 bg-white sticky top-[51px] z-20 text-[12.5px]">
-        <button type="button" id="cat-KILOAN" onclick="setProductCategory('KILOAN')" class="py-2.5 font-bold text-[color:var(--p)] border-b-2 border-[color:var(--p)]">KILOAN</button>
-        <button type="button" id="cat-SATUAN" onclick="setProductCategory('SATUAN')" class="py-2.5 font-semibold text-slate-500 border-b-2 border-transparent">SATUAN</button>
-        <button type="button" id="cat-M2" onclick="setProductCategory('M2')" class="py-2.5 font-semibold text-slate-500 border-b-2 border-transparent">M2</button>
-        <button type="button" id="cat-FAV" onclick="setProductCategory('FAV')" class="py-2.5 font-semibold text-slate-500 border-b-2 border-transparent">FAV</button>
+      <div id="cat-bar" class="grid grid-cols-4 gap-2 px-3 py-2.5 border-y border-slate-200 bg-white sticky top-[51px] z-20 text-[12.5px]">
+        <button type="button" id="cat-KILOAN" onclick="setProductCategory('KILOAN')" aria-pressed="true" class="cat-btn bg-[color:var(--p)] hover:bg-[color:var(--pd)] text-white font-semibold rounded-lg shadow-xs">KILOAN</button>
+        <button type="button" id="cat-SATUAN" onclick="setProductCategory('SATUAN')" aria-pressed="false" class="cat-btn">SATUAN</button>
+        <button type="button" id="cat-M2" onclick="setProductCategory('M2')" aria-pressed="false" class="cat-btn">M2</button>
+        <button type="button" id="cat-FAV" onclick="setProductCategory('FAV')" aria-pressed="false" class="cat-btn">FAV</button>
       </div>
 
       <!-- Pencarian Produk -->
@@ -1547,7 +1598,7 @@
             <circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>
           </svg>
         </button>
-        <button type="button" onclick="clearProductSearch()" class="w-10 h-9 rounded-lg bg-[#c44b4f] hover:bg-[#a93c40] text-white flex items-center justify-center">
+        <button type="button" id="btn-clear-search" onclick="clearProductSearch()" class="w-10 h-9 rounded-lg bg-[#c44b4f] hover:bg-[#a93c40] text-white flex items-center justify-center">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
           </svg>
@@ -5733,7 +5784,7 @@
       var list = notifList();
       var card = function (r) {
         var o = r.o, tag = function (t, c) { return '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ' + c + '">' + t + '</span>'; };
-        return '<button type="button" onclick="openDetailFromModal(' + r.i + ', openNotifModal)" class="w-full text-left p-2.5 rounded-xl border bg-white ' + (o.priority ? 'border-purple-300' : 'border-amber-300') + '">' +
+        return '<button type="button" onclick="openDetailFromModal(' + r.i + ', openNotifModal)" class="nf-card w-full text-left p-2.5 rounded-xl border bg-white ' + (o.priority ? 'border-purple-300' : 'border-amber-300') + '">' +
           '<span class="flex items-center gap-1.5 flex-wrap"><span class="font-bold text-[14px] text-slate-900 break-words">' + esc(o.customer || 'Pelanggan') + '</span>' +
           (o.priority ? tag('PRIORITAS', 'bg-purple-100 text-purple-800') : '') + (r.exp ? tag('EXPRESS', 'bg-amber-100 text-amber-800') : '') + '</span>' +
           '<span class="block text-[11.5px] text-slate-600 break-words">' + esc((r.items.length ? r.items : (o.items || [])).map(function (it) { return it.name; }).join(', ')) + '</span>' +
@@ -5780,10 +5831,23 @@
       p.notif = !!on;
       persistAll();
     }
+    function notifFilter(q) {
+      q = String(q || '').trim().toLowerCase();
+      var found = 0;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-notif-name]'), function (el) {
+        var ok = el.getAttribute('data-notif-name').indexOf(q) !== -1;
+        el.style.display = ok ? '' : 'none';
+        if (ok) found++;
+      });
+      var empty = document.getElementById('notif-empty');
+      if (empty) empty.style.display = found ? 'none' : '';
+    }
     function notifSettingsHtml() {
       return '<div class="text-[11.5px] text-slate-500">Centang produk yang masuk notifikasi lonceng. Order berstatus Prioritas selalu masuk.</div>' +
+        '<input type="search" id="notif-search" oninput="notifFilter(this.value)" placeholder="Cari Produk" autocomplete="off" class="pg-inset w-full px-3.5 py-2.5 text-[13.5px] outline-none" />' +
+        '<div id="notif-empty" style="display:none" class="py-6 text-center text-slate-400">Produk tidak ditemukan</div>' +
         sortProductsAZ(state.products.slice()).map(function (p) {
-          return '<label class="pg-inset p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">' +
+          return '<label data-notif-name="' + esc(String(p.name || '').toLowerCase()) + '" class="pg-inset p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">' +
             '<span><span class="font-semibold block">' + esc(p.name) + '</span><span class="text-[11px] text-slate-500">' + esc(p.cat || '') + '</span></span>' +
             '<input type="checkbox" class="w-5 h-5 shrink-0" ' + (isNotifProduct(p) ? 'checked ' : '') + 'onchange="setNotifProduct(\'' + esc(p.id) + '\', this.checked)"></label>';
         }).join('');
@@ -5956,9 +6020,8 @@
       ['KILOAN', 'SATUAN', 'M2', 'FAV'].forEach(function (c) {
         var btn = document.getElementById('cat-' + c);
         if (!btn) return;
-        btn.className = state.trx.category === c
-          ? 'py-2.5 font-bold text-[color:var(--p)] border-b-2 border-[color:var(--p)]'
-          : 'py-2.5 font-semibold text-slate-500 border-b-2 border-transparent';
+        btn.setAttribute('aria-pressed', state.trx.category === c ? 'true' : 'false');
+        btn.className = state.trx.category === c ? 'cat-btn bg-[color:var(--p)] hover:bg-[color:var(--pd)] text-white font-semibold rounded-lg shadow-xs' : 'cat-btn';
       });
 
       var q = (document.getElementById('prod-search').value || '').trim().toLowerCase();
@@ -6026,7 +6089,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v170';
+    var APP_VERSION = 'Q.v171';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
@@ -7198,6 +7261,7 @@
 
     function chkPickOpt(field, val) {
       var el = document.getElementById('chk-' + field);
+      if (field === 'disc-type' && el && el.value !== val) document.getElementById('chk-disc').value = '';
       if (el) el.value = val;
       chkStyleOpts(field);
       if (field === 'paid' || field === 'disc-type') chkRecalc();
@@ -7260,6 +7324,7 @@
     function chkCalcDiscount(sub) {
       var type = document.getElementById('chk-disc-type').value;
       var val = chkNum(document.getElementById('chk-disc').value, type === 'persen');
+      if (type === 'persen') val = Math.min(val, 100);
       var amt = type === 'persen' ? Math.round(sub * Math.min(val, 100) / 100) : Math.min(val, sub);
       return { amount: amt, type: type, value: val };
     }
@@ -7305,7 +7370,11 @@
       var selCust = state.trx.customerId ? state.customers.find(function (c) { return c.id === state.trx.customerId; }) : null;
       var existingCust = (selCust && String(selCust.name).toLowerCase() === name.toLowerCase())
         ? selCust
-        : state.customers.find(function (c) { return String(c.name).toLowerCase() === name.toLowerCase(); });
+        : state.customers.find(function (c) {
+            if (String(c.name).toLowerCase() !== name.toLowerCase()) return false;
+            var a = String(c.phone || '').replace(/\D/g, '').replace(/^62/, '0'), b = phone.replace(/\D/g, '').replace(/^62/, '0');
+            return !a || !b || a === b;
+          });
       if (!existingCust) {
         existingCust = { id: 'C' + Date.now(), name: name, phone: phone, address: '-' };
         state.customers.unshift(existingCust);
@@ -7669,12 +7738,8 @@
 
         '<div class="px-4 pt-3 pb-4 text-white text-[13px] font-medium">' +
           '<div class="grid grid-cols-2 gap-2">' +
-            '<button type="button" onclick="openPrintPreview(' + idx + ',\'antar\')" class="bg-[#6c427a] hover:bg-[#573463] py-2.5 px-2 text-center leading-tight rounded-xl">Cetak Nota Antar</button>' +
-            '<button type="button" onclick="sendOrderWA(' + idx + ',true)" class="bg-[#34789c] hover:bg-[#29617f] py-2.5 px-2 text-center leading-tight rounded-xl">Kirim Nota Alternatif</button>' +
-            '<button type="button" onclick="openPrintPreview(' + idx + ',\'pdf\')" class="bg-[#825836] hover:bg-[#69462a] py-2.5 px-2 text-center leading-tight rounded-xl">Nota PDF</button>' +
-            '<button type="button" onclick="openPayModal(' + idx + ')" class="bg-[#2b7a5b] hover:bg-[#216148] py-2.5 px-2 text-center leading-tight rounded-xl">Bayar Sisa (Cicilan)</button>' +
-            '<button type="button" onclick="openPrintPreview(' + idx + ',\'nota\')" class="bg-[#3c7ea6] hover:bg-[#2f6687] py-2.5 px-2 text-center leading-tight rounded-xl">Cetak Nota</button>' +
-            '<button type="button" onclick="openPrintPreview(' + idx + ',\'logo\')" class="bg-[#8f3d56] hover:bg-[#732f44] py-2.5 px-2 text-center leading-tight rounded-xl">Cetak Nota(Logo)</button>' +
+            '<button type="button" onclick="openPrintPreview(' + idx + ',\'pdf\')" class="dt-like bg-[#825836] hover:bg-[#69462a] py-2.5 px-2 text-center leading-tight rounded-xl">Nota PDF</button>' +
+            '<button type="button" onclick="openPayModal(' + idx + ')" class="dt-like bg-[#2b7a5b] hover:bg-[#216148] py-2.5 px-2 text-center leading-tight rounded-xl">Bayar Sisa (Cicilan)</button>' +
           '</div>' +
         '</div>' +
 
@@ -7711,20 +7776,19 @@
         '<div class="act-wrap">' +
         '<div class="px-3 pt-1 text-white text-[13px] font-medium">' +
           '<div class="grid grid-cols-2 gap-2">' +
-            '<button type="button" onclick="confirmDeleteOrder(' + idx + ')" class="bg-[#b83b3b] hover:bg-[#9c2f2f] py-2.5 px-2 text-center leading-tight rounded-xl">Hapus Transaksi</button>' +
-            '<button type="button" onclick="toggleOrderPriority(' + idx + ',true)" class="bg-[#8e4b96] hover:bg-[#763c7d] py-2.5 px-2 text-center leading-tight rounded-xl">Set Prioritas</button>' +
-            '<button type="button" onclick="toggleOrderPriority(' + idx + ',false)" class="bg-[#6d3939] hover:bg-[#572c2c] py-2.5 px-2 text-center leading-tight rounded-xl">UnSet Prioritas</button>' +
+            '<button type="button" onclick="confirmDeleteOrder(' + idx + ')" class="bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">Hapus Transaksi</button>' +
+            '<button type="button" onclick="toggleOrderPriority(' + idx + ',' + !o.priority + ')" class="bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">' + (o.priority ? 'UnSet Prioritas' : 'Set Prioritas') + '</button>' +
           
-            '<button type="button" onclick="toggleOrderLunas(' + idx + ')" class="' + lunasBtnColor + ' py-2.5 px-2 text-center leading-tight rounded-xl">' + esc(lunasBtnLabel) + '</button>' +
+            '<button type="button" onclick="toggleOrderLunas(' + idx + ')" class="bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">' + esc(lunasBtnLabel) + '</button>' +
           
             '<button type="button" onclick="openPrintPreview(' + idx + ',\'label2\')" class="bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">Cetak Label 2</button>' +
           
-            '<button type="button" onclick="openPrintPreview(' + idx + ',\'label\')" class="bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">Cetak Label</button>' +
+            '<button type="button" onclick="copyOrderPhone(' + idx + ')" class="bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">Copy No HP</button>' +
           
-            '<button type="button" onclick="sendOrderWA(' + idx + ',false)" class="bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">Kirim Nota WA</button>' +
-            '<button type="button" onclick="copyOrderPhone(' + idx + ')" class="bg-[#6c427a] hover:bg-[#573463] py-2.5 px-2 text-center leading-tight rounded-xl">Copy No HP</button>' +
+            '<button type="button" onclick="openPrintPreview(' + idx + ',\'label\')" class="bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">Cetak Label</button>' +
+            '<button type="button" onclick="sendOrderWA(' + idx + ',false)" class="' + (o.status === 'Selesai' ? '' : 'col-span-2 ') + 'bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">Kirim Nota WA</button>' +
             (o.status === 'Selesai'
-              ? '<button type="button" onclick="waNotifyDone(' + idx + ')" class="bg-[#2b7a5b] hover:bg-[#216148] py-2.5 px-2 text-center leading-tight rounded-xl">Kabari Selesai (WA)</button>'
+              ? '<button type="button" onclick="waNotifyDone(' + idx + ')" class="bg-[color:var(--p)] hover:bg-[color:var(--pd)] py-2.5 px-2 text-center leading-tight rounded-xl">Kabari Selesai (WA)</button>'
               : '') +
           '</div>' +
         '</div></div></div>';
@@ -7807,11 +7871,25 @@
       showToast('Catatan diperbarui');
     }
 
-    function setOrderStatus(idx, status, silent) {
+    function setOrderStatus(idx, status, silent, confirmed) {
       if (status === 'Ambil' && state.orders[idx] && state.orders[idx].wet) { showToast(wetMsg(state.orders[idx])); return; }
       var o = state.orders[idx];
       if (!o) return;
       var prevStatus = o.status;
+      if (status === 'Ambil' && prevStatus !== 'Ambil' && !silent && !confirmed) {
+        askConfirm('Cucian Diambil', 'Tandai <b>' + esc(o.id) + '</b> a.n. ' + esc(o.customer) + ' sudah diambil? Order otomatis menjadi <b>LUNAS</b>.', function () {
+          var i = state.orders.indexOf(o); if (i > -1) setOrderStatus(i, 'Ambil', false, true);
+        }, 'Ya, Diambil');
+        return;
+      }
+      // Status Ambil dibatalkan: kembalikan pembayaran seperti sebelum otomatis lunas
+      if (prevStatus === 'Ambil' && status !== 'Ambil' && o.prePay) {
+        var b = JSON.parse(o.prePay);
+        ['paid', 'paidAmount', 'paymentType', 'payments'].forEach(function (k) {
+          if (b[k] === undefined) delete o[k]; else o[k] = b[k];
+        });
+        delete o.prePay;
+      }
       o.status = status;
       // Catat tanggal diambil saat status menjadi Ambil; hapus jika status dikembalikan
       if (status === 'Ambil' && prevStatus !== 'Ambil') o.takenAt = getNowStampMin();
@@ -7835,6 +7913,9 @@
         o.subtotal = subtotal;
         o.discount = discount;
         o.total = total;
+        if (prevStatus !== 'Ambil' && !(o.paid && Number(o.paidAmount || 0) >= total)) {
+          o.prePay = JSON.stringify({ paid: o.paid, paidAmount: o.paidAmount, paymentType: o.paymentType, payments: o.payments });
+        }
         payRemainder(o, method);
         o.paid = true;
         o.paidAmount = total;
@@ -7934,7 +8015,7 @@
       return cleaned || 'cash/tunai';
     }
 
-    function toggleOrderLunas(idx) {
+    function toggleOrderLunas(idx, confirmed) {
       var o = state.orders[idx];
       if (!o) return;
       var subtotal = Number(o.subtotal || o.total || 0);
@@ -7946,6 +8027,14 @@
       var method = extractPaymentMethod(o.paymentType);
       if (o.wet) { showToast(wetMsg(o)); return; }
       var currentlyPaid = Boolean(o.paid) && Number(o.paidAmount || 0) >= total;
+
+      if (currentlyPaid && !confirmed) {
+        askConfirm('Batalkan Lunas', 'Ubah <b>' + esc(o.id) + '</b> a.n. ' + esc(o.customer) + ' menjadi <b>BELUM LUNAS</b>? Riwayat pembayaran, termasuk DP, akan dihapus.', function () {
+          var i = state.orders.indexOf(o); if (i > -1) toggleOrderLunas(i, true);
+        }, 'Ya, Belum Lunas');
+        return;
+      }
+      delete o.prePay;
 
       if (currentlyPaid) {
         o.paid = false;
@@ -8397,13 +8486,14 @@
       inp.value = o.phone;
       document.body.appendChild(inp);
       inp.select();
-      try {
-        document.execCommand('copy');
-        showToast('No HP disalin: ' + o.phone);
-      } catch (e) {
-        showToast('No HP: ' + o.phone);
-      }
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
       inp.remove();
+      var done = function () { showToast('No HP disalin: ' + o.phone); };
+      var fail = function () { showToast('Gagal menyalin. No HP: ' + o.phone); };
+      if (ok) done();
+      else if (navigator.clipboard) navigator.clipboard.writeText(o.phone).then(done, fail);
+      else fail();
     }
 
     // =========================================================================
@@ -8512,7 +8602,7 @@
 
     // ===== LABEL 2 sebagai gambar (raster): simulasi di layar = hasil cetak =====
     // Satuan pengaturan dalam titik (dots): 8 titik = 1 mm pada printer thermal 203 dpi
-    var L2_DEF = { header: 56, nameMax: 130, prodMax: 190, gap: 22, tail: 40 };
+    var L2_DEF = { header: 72, nameMax: 60, prodMax: 64, gap: 22, tail: 56 };
     function l2Cfg() {
       var c = (state.printer && state.printer.l2) || {}, o = {};
       Object.keys(L2_DEF).forEach(function (k) {
