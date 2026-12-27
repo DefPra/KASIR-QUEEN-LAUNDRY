@@ -1345,6 +1345,25 @@
     html.cl.cl-lavender body .icon-3d-plate { background:var(--cl-btn) !important; border:0 !important; box-shadow:var(--cl-btn-sh) !important; }
     html.cl.cl-lavender body .icon-3d-plate .icon-3d-svg, html.cl.cl-lavender body .icon-3d-plate svg { color:#fff !important; stroke:#fff !important; }
   </style>
+<style id="ql-home-compact">
+  /* Dashboard lebih ringkas di HP */
+  @media screen and (max-width: 899px) {
+    html body #tab-home > section#ql-banner { margin: 8px 10px 0; padding: 8px 10px !important; }
+    html body #tab-home #ql-tile { width: 36px; height: 36px; }
+    html body #tab-home #ql-tile svg { width: 19px; height: 19px; }
+    html body #tab-home #ui-outlet.ql-art { width: min(200px, 68%); }
+    #tab-home > div { padding: 9px 10px !important; }
+    #tab-home > div > * + * { margin-top: 8px !important; }
+    #tab-home > div > section.card-box { padding: 10px !important; }
+    #tab-home > div > section.card-box > * + * { margin-top: 7px !important; }
+    #tab-home > div > section.card-box > button { padding-top: 8px !important; padding-bottom: 8px !important; font-size: 13px; }
+    #tab-home section.grid-cols-4 { gap: 7px; }
+    #tab-home section.grid-cols-4 > .card-box { padding: 8px 2px !important; gap: 5px !important; }
+    html body #tab-home .icon-3d-plate { width: 38px !important; height: 38px !important; }
+    html body #tab-home .icon-3d-plate .icon-3d-svg { width: 20px !important; height: 20px !important; }
+    #tab-home section.grid-cols-4 > .card-box > span:last-child { font-size: 10.5px !important; }
+  }
+</style>
 </head>
 <body>
   <!-- Pemanasan Tailwind: semua kelas dibuat sejak awal agar pop-up pertama tidak tampil polos lalu berubah (kedip) -->
@@ -6125,7 +6144,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v172';
+    var APP_VERSION = 'Q.v175';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
