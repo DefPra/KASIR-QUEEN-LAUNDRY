@@ -40,6 +40,7 @@ self.addEventListener('fetch', function (e) {
   if (!same && !isCdn(url)) return; // Firestore, Auth, dll tidak disentuh
 
   function save(res) {
+    if (!res.ok && res.type !== 'opaque') return res; // jangan simpan halaman error
     var copy = res.clone();
     caches.open(CACHE).then(function (c) { c.put(req, copy); });
     return res;
@@ -48,7 +49,8 @@ self.addEventListener('fetch', function (e) {
   // Halaman utama: ambil versi terbaru saat online, pakai salinan saat offline
   if (req.mode === 'navigate' || (same && /\.html?$/.test(url.pathname))) {
     e.respondWith(
-      fetch(req).then(save).catch(function () {
+      // no-cache: selalu tanya server, jangan pakai salinan lama dari browser
+      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(save).catch(function () {
         return caches.match(req).then(function (r) { return r || caches.match('index.html'); }).then(function (r) { return r || caches.match('./'); });
       })
     );

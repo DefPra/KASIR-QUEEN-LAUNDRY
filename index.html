@@ -2297,6 +2297,16 @@
       CLOUD.since = sv ? sv.t : {};
       if (sv) cloudCols().forEach(function (c) { CLOUD.known[c] = sv.k[c] || {}; });
       if (sv && sv.all) CLOUD.full = 'ok';
+      // Patokan isi terakhir yang sudah tersinkron, untuk tahu kolom mana yang berubah
+      CLOUD.prev = {};
+      cloudCols().forEach(function (c) {
+        CLOUD.prev[c] = {};
+        state[c].forEach(function (x) {
+          if (!x.id) return;
+          var k = cloudDocId(x.id), t = cloudStable(x);
+          if ((CLOUD.known[c] || {})[k] === cloudSig(t)) CLOUD.prev[c][k] = t;
+        });
+      });
       cloudCols().forEach(function (c) {
         var q = cloudCol(c), delta = !!CLOUD.since[c];
         if (delta) q = q.where('_u', '>', firebase.firestore.Timestamp.fromMillis(CLOUD.since[c] - 300000));
@@ -2315,6 +2325,7 @@
             } else {
               cloudClean(d);
               CLOUD.known[c][id] = cloudSig(cloudStable(d));
+              CLOUD.prev[c][id] = cloudStable(d);
               if (idx > -1) state[c][idx] = d; else state[c].push(d);
             }
           });
@@ -2322,7 +2333,7 @@
           // simpan data dulu, baru catatan sinkron
           saveJSON(KEYS[c.toUpperCase()], state[c]);
           syncSave();
-          if (!CLOUD.ready[c]) CLOUD.ready[c] = true;
+          if (!snap.metadata.fromCache) CLOUD.ready[c] = true; // jangan kirim sebelum dapat data terbaru dari server
           cloudSetStatus('Tersambung ✓ (' + new Date().toTimeString().slice(0, 5) + ')');
           cloudRefreshUI();
           cloudPush();
@@ -2351,6 +2362,7 @@
             if (d._del) return;
             cloudClean(d);
             CLOUD.known[r.c][doc.id] = cloudSig(cloudStable(d));
+            if (CLOUD.prev && CLOUD.prev[r.c]) CLOUD.prev[r.c][doc.id] = cloudStable(d);
             if (pos[doc.id] !== undefined) state[r.c][pos[doc.id]] = d; else state[r.c].push(d);
           });
         });
@@ -2423,7 +2435,8 @@
               if (CLOUD.base[c][id] === s) return;
             }
             var g = cloudSig(s);
-            if (CLOUD.known[c][id] !== g) { ops.push({ c: c, id: id, s: s }); CLOUD.known[c][id] = g; }
+            if (CLOUD.known[c][id] !== g) { var pv = CLOUD.prev && CLOUD.prev[c];
+              ops.push({ c: c, id: id, s: s, old: pv && pv[id] }); CLOUD.known[c][id] = g; if (pv) pv[id] = s; }
           });
           if (!isStaff()) Object.keys(CLOUD.known[c]).forEach(function (id) {
             if (!seen[id]) { ops.push({ c: c, id: id, del: true }); delete CLOUD.known[c][id]; }
@@ -2435,7 +2448,19 @@
             var ref = cloudCol(o.c).doc(o.id);
             var now = firebase.firestore.FieldValue.serverTimestamp();
             if (o.del) batch.set(ref, { _del: true, _u: now }, { merge: true });
-            else { var data = JSON.parse(o.s); data._u = now; batch.set(ref, data); }
+            else {
+              var data = JSON.parse(o.s); data._u = now;
+              if (!o.old) batch.set(ref, data);
+              else {
+                var old = JSON.parse(o.old), part = { _u: now }, fields = ['_u'];
+                Object.keys(data).concat(Object.keys(old)).forEach(function (k) {
+                  if (k === '_u' || fields.indexOf(k) > -1 || JSON.stringify(data[k]) === JSON.stringify(old[k])) return;
+                  fields.push(k);
+                  part[k] = data[k] === undefined ? firebase.firestore.FieldValue.delete() : data[k];
+                });
+                batch.set(ref, part, { mergeFields: fields.map(function (k) { return new firebase.firestore.FieldPath(k); }) });
+              }
+            }
           });
           batch.commit().catch(function (e) {
             // gagal: buang catatan sinkron agar dicek ulang saat dibuka lagi
@@ -4670,7 +4695,7 @@
           var days = remindDiffDays(base, today);
           var stage = remindStageFor(days);
           var last = (typeof o.remindStage === 'number') ? o.remindStage : -1;
-          ready.push({ o: o, idx: idx, days: days, stage: stage, due: stage > last, inProcess: !isDone });
+          ready.push({ o: o, idx: idx, days: days, stage: stage, due: isDone && !o.wet && stage > last, inProcess: !isDone, lock: o.wet ? wetTitle(o) : (isDone ? '' : 'BELUM SELESAI') });
         }
       });
       // Urut terlama -> terbaru berdasarkan waktu order masuk; posisi tidak berubah saat status/pengingat berubah
@@ -4705,10 +4730,10 @@
         outlet,
         'ID Pelanggan : #' + (o.id || ''),
         'Nama : ' + (o.customer || ''),
-        'Total :' + orderTotal(o),
+        'Total : ' + formatRp(orderTotal(o)),
         'Pembayaran : ' + (sisa > 0 ? 'Belum Lunas' : 'Lunas')
       ];
-      if (sisa > 0) L.push('Sisa :' + sisa);
+      if (sisa > 0) L.push('Sisa : ' + formatRp(sisa));
       L.push('Status : ' + (o.status || 'Selesai'));
       L.push('');
       L.push('=====================');
@@ -4743,7 +4768,9 @@
       var due = d.ready.filter(function (r) { return r.due; }).length;
       var rows = d.ready.map(function (r) {
         var o = r.o, hasPhone = !!resolveOrderWhatsAppNumber(o).normalized;
-        var chip = r.due
+        var chip = r.lock
+          ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold text-[10.5px]">' + r.lock + '</span>'
+          : r.due
           ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10.5px]">Perlu diingatkan</span>'
           : '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold text-[10.5px]">Diingatkan ' + esc(remindFmtAt(o.remindAt)) + '</span>';
         var age = r.inProcess
@@ -4760,7 +4787,9 @@
             '</div>' + chip +
           '</div>' +
           '<div class="flex gap-2 mt-2">' +
-            (hasPhone
+            (r.lock
+              ? '<button type="button" disabled class="flex-1 py-2 rounded-lg bg-slate-100 text-slate-400 font-semibold text-xs border border-slate-200">WA terkunci: ' + r.lock.toLowerCase() + '</button>'
+              : hasPhone
               ? '<button type="button" onclick="remindSend(\'' + esc(o.id) + '\')" class="flex-1 py-2 rounded-lg bg-[color:var(--p)] text-white font-bold text-xs">' + (r.due ? 'Kirim Pengingat WA' : 'Kirim Lagi') + '</button>'
               : '<button type="button" onclick="openDetailFromModal(' + r.idx + ', openRemindModal)" class="flex-1 py-2 rounded-lg bg-slate-100 text-slate-600 font-semibold text-xs border border-slate-300">No. WA kosong, isi dulu</button>') +
             '<button type="button" onclick="remindSkipAsk(\'' + esc(o.id) + '\')" class="px-3 py-2 rounded-lg bg-rose-50 text-rose-700 font-bold text-xs border border-rose-200">Abaikan</button>' +
@@ -4783,23 +4812,30 @@
       if (!o) return;
       var r = remindBuild().ready.filter(function (x) { return x.o === o; })[0];
       if (!r) { showToast('Order tidak lagi menunggu diambil'); openRemindModal(); return; }
+      if (r.lock) { showToast('Belum bisa dikirim: ' + r.lock.toLowerCase()); openRemindModal(); return; }
       var resolved = resolveOrderWhatsAppNumber(o);
       if (!resolved.normalized) { showToast('Nomor WA belum tersedia'); return; }
       var msg = remindMessage(o, r.days, r.stage);
       var prevAt = o.waSentAt, prevTo = o.waSentTo;
       var now = new Date(), pad = function (n) { return String(n).padStart(2, '0'); };
-      o.remindStage = r.stage;
-      o.remindAt = getLocalDateStr(now) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
-      o.remindCount = (Number(o.remindCount) || 0) + 1;
-      persistAll();
       showToast('Membuka WA +' + resolved.normalized + '...');
       launchWhatsAppUrl(resolved.normalized, msg, o);
       // Jangan timpa "Nota WA Terakhir" dengan pengiriman pengingat
       if (prevAt === undefined) delete o.waSentAt; else o.waSentAt = prevAt;
       if (prevTo === undefined) delete o.waSentTo; else o.waSentTo = prevTo;
       persistAll();
-      updateRemindBadge();
-      openRemindModal();
+      // Baru dicatat "diingatkan" kalau kasir memastikan pesannya terkirim
+      askConfirm('Sudah Terkirim?', 'Apakah pengingat untuk <b>' + esc(o.customer) + '</b> sudah terkirim di WhatsApp?', function () {
+        var cur = state.orders.filter(function (x) { return x.id === id; })[0];
+        if (!cur) return;
+        var now = new Date(), pad = function (n) { return String(n).padStart(2, '0'); };
+        cur.remindStage = r.stage;
+        cur.remindAt = getLocalDateStr(now) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+        cur.remindCount = (Number(cur.remindCount) || 0) + 1;
+        persistAll();
+        updateRemindBadge();
+        openRemindModal();
+      }, 'Ya, Terkirim');
     }
 
     function remindSkipAsk(id) {
@@ -6089,7 +6125,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v171';
+    var APP_VERSION = 'Q.v172';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
@@ -7882,6 +7918,12 @@
         }, 'Ya, Diambil');
         return;
       }
+      if (prevStatus === 'Ambil' && status !== 'Ambil' && !silent && !confirmed) {
+        askConfirm('Batalkan Status Ambil?', 'Order <b>' + esc(o.id) + '</b> a.n. ' + esc(o.customer) + ' sudah tercatat diambil. Kembalikan ke <b>' + status + '</b>?', function () {
+          var i = state.orders.indexOf(o); if (i > -1) setOrderStatus(i, status, false, true);
+        }, 'Ya, Kembalikan');
+        return;
+      }
       // Status Ambil dibatalkan: kembalikan pembayaran seperti sebelum otomatis lunas
       if (prevStatus === 'Ambil' && status !== 'Ambil' && o.prePay) {
         var b = JSON.parse(o.prePay);
@@ -7897,9 +7939,10 @@
       // Pengingat cucian: catat tanggal siap diambil; reset riwayat pengingat jika siklus baru
       if (status === 'Selesai' && prevStatus !== 'Selesai') {
         o.readyDate = getLocalDateStr(new Date());
-        delete o.remindStage; delete o.remindAt; delete o.remindSkip;
+        delete o.remindStage; delete o.remindAt; delete o.remindCount;
       } else if (status === 'Proses') {
-        delete o.readyDate; delete o.remindStage; delete o.remindAt; delete o.remindSkip;
+        delete o.readyDate; delete o.remindStage; delete o.remindAt; delete o.remindCount;
+        if (prevStatus === 'Ambil') delete o.remindSkip;
       }
       try { updateRemindBadge(); } catch (e) {}
 
