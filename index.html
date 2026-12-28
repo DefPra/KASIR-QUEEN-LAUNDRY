@@ -4755,16 +4755,15 @@
           : r.today ? ['bg-amber-100 text-amber-800', 'Harus selesai hari ini']
           : ['bg-sky-100 text-sky-800', 'Proses'];
         var est = r.est ? r.est.split('-').reverse().join('/') : 'belum diisi';
-        return '<div class="rm-row p-2.5 rounded-xl border ' + (urgent ? 'border-amber-300' : 'border-slate-200') + '" data-st="' + (r.late > 0 ? 'lewat' : 'jalan') + '" data-q="' + esc(o.customer + ' ' + o.id) + '">' +
-          '<div class="flex items-start justify-between gap-2" style="cursor:pointer" onclick="openDetailFromModal(' + r.idx + ', openRemindModal)">' +
-            '<div class="min-w-0"><div class="font-bold text-slate-900 break-words">' + esc(o.customer) + wetTag(o) + '</div>' +
-            '<div class="text-[11px] text-slate-500">ID ' + esc(o.id) + ' &bull; Estimasi ' + est + '</div></div>' +
-            '<span class="px-1.5 py-0.5 rounded font-semibold text-[10.5px] ' + chip[0] + '">' + chip[1] + '</span>' +
-          '</div>' +
-          '<div class="flex flex-col gap-3 mt-3">' +
-            '<button type="button" onclick="openDetailFromModal(' + r.idx + ', openRemindModal)" class="rm-btn w-full py-2.5 rounded-xl bg-[color:var(--p)] text-white font-bold text-xs">Buka Order</button>' +
-            '<button type="button" onclick="remindSetStatus(' + r.idx + ', \'Selesai\')" class="rm-btn w-full py-2.5 rounded-xl bg-[color:var(--p)] text-white font-bold text-xs">Selesai</button>' +
-            '<button type="button" onclick="remindSetStatus(' + r.idx + ', \'Ambil\')" class="rm-btn w-full py-2.5 rounded-xl bg-[color:var(--p)] text-white font-bold text-xs">Ambil</button>' +
+        return '<div class="rm-row p-2.5 rounded-xl border ' + (urgent ? 'border-amber-300' : 'border-slate-200') + '" data-st="' + (r.late > 0 ? 'lewat' : 'jalan') + '" data-q="' + esc(o.customer + ' ' + o.id) + '" style="cursor:pointer" onclick="openDetailFromModal(' + r.idx + ', openRemindModal)">' +
+          '<div class="flex items-center justify-between gap-3">' +
+            '<div class="min-w-0 flex-1"><div class="font-bold text-slate-900 break-words">' + esc(o.customer) + wetTag(o) + '</div>' +
+            '<div class="text-[11px] text-slate-500">ID ' + esc(o.id) + ' &bull; Estimasi ' + est + '</div>' +
+            '<span class="inline-block mt-1.5 px-1.5 py-0.5 rounded font-semibold text-[10.5px] ' + chip[0] + '">' + chip[1] + '</span></div>' +
+            '<div class="flex flex-col gap-2.5 shrink-0 w-[76px]">' +
+            '<button type="button" onclick="event.stopPropagation();remindSetStatus(' + r.idx + ', \'Selesai\')" class="rm-btn px-3 py-1.5 rounded-lg bg-[color:var(--p)] text-white font-bold text-xs">Selesai</button>' +
+            '<button type="button" onclick="event.stopPropagation();remindSetStatus(' + r.idx + ', \'Ambil\')" class="rm-btn px-3 py-1.5 rounded-lg bg-[color:var(--p)] text-white font-bold text-xs">Ambil</button>' +
+            '</div>' +
           '</div></div>';
       }).join('') || '<div class="text-center text-slate-500 py-6">Semua order sudah ditandai Selesai</div>';
 
@@ -6036,7 +6035,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v201';
+    var APP_VERSION = 'Q.v204';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
