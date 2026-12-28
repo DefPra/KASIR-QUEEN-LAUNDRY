@@ -1384,6 +1384,19 @@
   html body #branch-select { padding-left: 16px !important; padding-right: 40px !important; }
   html body #branch-select + svg { right: 16px; }
 </style>
+  <style id="clay-laguna-theme">
+  /* ===== Clay 3D untuk tema Laguna ===== */
+  @media screen {
+    html.cl.cl-laguna {
+      --cl-rgb:54 140 168; --cl-d1:18 62 76; --cl-d2:16 55 68; --cl-d3:28 72 86; --cl-glow:140 204 222;
+      --cl-b1:#55a9c4; --cl-b2:#368ca8; --cl-b3:#2c738a; --cl-bg1:#f2f8fa; --cl-bg2:#dcebf0;
+      --cl-nav1:#7ba6b4; --cl-nav2:#3f7485; --cl-nav3:#88b2bf; --cl-nav4:#346678; --cl-scroll:#b3d1da; --cl-ph:#849ea8; --cl-side:#0c3340;
+      --cl-tx:#1b3d49; --cl-mu:#5c7782;
+      --cl-face:linear-gradient(180deg,#ffffff 0%,#eff6f8 100%);
+      --cl-inset:#e2eef2;
+    }
+  }
+  </style>
 </head>
 <body>
   <!-- Pemanasan Tailwind: semua kelas dibuat sejak awal agar pop-up pertama tidak tampil polos lalu berubah (kedip) -->
@@ -6030,7 +6043,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v184';
+    var APP_VERSION = 'Q.v189';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
@@ -9195,10 +9208,10 @@
     var THEMES = {
       clay:     { name: 'Clay 3D',     p: '#2f5fe0', pd: '#2149c2', pdd: '#17389c', pm: '#4f7df0', pa: '#a9c0f8', t1: '#eef2fc', t2: '#dbe5fa', bg: '#eaeff9', bg2: '#d9e2f5' },
       light:    { name: 'Light Finance', p: '#2563eb', pd: '#1d4ed8', pdd: '#1e3a8a', pm: '#06b6d4', pa: '#34d399', t1: '#eef4ff', t2: '#dbe7ff', bg: '#f5f8ff', bg2: '#e3ecfb' },
-      laut:     { name: 'Biru Laut',   p: '#3b6ea5', pd: '#2f5b8a', pdd: '#23466b', pm: '#4e7fb3', pa: '#89b4de', t1: '#eef3f8', t2: '#dce6f1', bg: '#f1f4f8', bg2: '#dce3eb' },
-      lavender: { name: 'Hijau Tua',   p: '#1e6b4f', pd: '#17543d', pdd: '#0f3a2a', pm: '#2f8a66', pa: '#9fd3bd', t1: '#eef7f2', t2: '#dcefe4', bg: '#f3f8f5', bg2: '#e0ece5' },
-      mawar:    { name: 'Hitam',       p: '#1f1f1f', pd: '#000000', pdd: '#000000', pm: '#3a3a3a', pa: '#9a9a9a', t1: '#f2f2f2', t2: '#e2e2e2', bg: '#f5f5f5', bg2: '#e1e1e1' },
-      indigo:   { name: 'Indigo',      p: '#4753b0', pd: '#37418f', pdd: '#232b63', pm: '#626dc7', pa: '#a2abe8', t1: '#eff0fa', t2: '#dadef2', bg: '#f3f4fb', bg2: '#dfe1f0' }
+      laut:     { name: 'Samudra',     p: '#3b6ea5', pd: '#2f5b8a', pdd: '#23466b', pm: '#4e7fb3', pa: '#89b4de', t1: '#eef3f8', t2: '#dce6f1', bg: '#f1f4f8', bg2: '#dce3eb' },
+      lavender: { name: 'Pinus',       p: '#1e6b4f', pd: '#17543d', pdd: '#0f3a2a', pm: '#2f8a66', pa: '#9fd3bd', t1: '#eef7f2', t2: '#dcefe4', bg: '#f3f8f5', bg2: '#e0ece5' },
+      mawar:    { name: 'Onyx',        p: '#1f1f1f', pd: '#000000', pdd: '#000000', pm: '#3a3a3a', pa: '#9a9a9a', t1: '#f2f2f2', t2: '#e2e2e2', bg: '#f5f5f5', bg2: '#e1e1e1' },
+      indigo:   { name: 'Laguna',      p: '#368ca8', pd: '#2c738a', pdd: '#1d4d5c', pm: '#4fa3be', pa: '#a3d2e0', t1: '#edf6f9', t2: '#d8ecf2', bg: '#f2f8fa', bg2: '#deecf1' }
     };
     function qlBrandArt(key) {
       var t = THEMES[key] || THEMES.light;
@@ -9213,7 +9226,8 @@
       var t = THEMES[key] || THEMES.light, st = document.documentElement.style;
       var tk = THEMES[key] ? key : 'light';
       document.documentElement.classList.toggle('lf', tk === 'light');
-      document.documentElement.classList.toggle('cl', tk === 'clay' || tk === 'laut' || tk === 'mawar' || tk === 'lavender');
+      document.documentElement.classList.toggle('cl', tk === 'clay' || tk === 'laut' || tk === 'mawar' || tk === 'lavender' || tk === 'indigo');
+      document.documentElement.classList.toggle('cl-laguna', tk === 'indigo');
       document.documentElement.classList.toggle('cl-lavender', tk === 'lavender');
       document.documentElement.classList.toggle('cl-hitam', tk === 'mawar');
       document.documentElement.classList.toggle('cl-laut', tk === 'laut');
