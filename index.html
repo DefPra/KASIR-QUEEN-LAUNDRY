@@ -1596,7 +1596,7 @@
             Lihat Setrika Hari Ini
           </button>
           <button type="button" onclick="REMIND_TAB='semua';REMIND_Q='';openRemindModal()" class="relative w-full mt-2 bg-[color:var(--p)] hover:bg-[color:var(--pd)] text-white font-semibold text-[14px] py-2.5 rounded-xl shadow-xs transition">
-            Pengingat Cucian Siap Diambil
+            Pengingat Cucian Belum Selesai
             <span id="ui-remind-badge" class="hidden absolute -top-2 -right-1 min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-600 text-white text-[11.5px] font-bold leading-[22px] text-center shadow">0</span>
           </button>
         </section>
@@ -4671,85 +4671,36 @@
     });
 
     // ===== PENGINGAT CUCIAN SIAP DIAMBIL =====
-    // Tahap pengingat (hari sejak cucian siap): H+0, H+3, H+7, H+14
-    var REMIND_STAGES = [0, 3, 7, 14];
-
     function remindDiffDays(fromStr, toStr) {
       var a = String(fromStr).split('-'), b = String(toStr).split('-');
       var da = Date.UTC(+a[0], +a[1] - 1, +a[2]), db = Date.UTC(+b[0], +b[1] - 1, +b[2]);
       return Math.max(0, Math.round((db - da) / 86400000));
     }
 
-    function remindStageFor(days) {
-      var st = -1;
-      for (var i = 0; i < REMIND_STAGES.length; i++) { if (days >= REMIND_STAGES[i]) st = i; }
-      return st;
-    }
-
-    // Menyusun daftar: order yang belum diambil dan (status Selesai ATAU sudah mencapai tanggal estimasi walau status masih Proses)
+    // Order yang belum ditekan Selesai (masih Proses). Urut terlama di atas.
     function remindBuild() {
-      var today = getLocalDateStr(new Date()), br = state.meta.activeBranch, ready = [], late = [];
+      var today = getLocalDateStr(new Date()), br = state.meta.activeBranch, list = [];
       state.orders.forEach(function (o, idx) {
         if ((o.branch || br) !== br) return;
-        if (o.status === 'Ambil' || o.remindSkip) return;
-        var isDone = o.status === 'Selesai';
-        var estOk = /^\d{4}-\d{2}-\d{2}$/.test(String(o.estimatedFinishDate || '')) && o.estimatedFinishDate <= today;
-        if (isDone || estOk) {
-          var base = String(isDone ? (o.readyDate || o.estimatedFinishDate || o.createdAt || '') : o.estimatedFinishDate).slice(0, 10);
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(base)) return;
-          if (base > today) base = today;
-          var days = remindDiffDays(base, today);
-          var stage = remindStageFor(days);
-          var last = (typeof o.remindStage === 'number') ? o.remindStage : -1;
-          ready.push({ o: o, idx: idx, days: days, stage: stage, due: isDone && !o.wet && stage > last, inProcess: !isDone, lock: o.wet ? wetTitle(o) : (isDone ? '' : 'BELUM SELESAI') });
-        }
+        if (o.status === 'Selesai' || o.status === 'Ambil' || o.unfinishedSkip) return;
+        var est = String(o.estimatedFinishDate || '').slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(est)) est = '';
+        var late = est && est < today ? remindDiffDays(est, today) : 0;
+        list.push({ o: o, idx: idx, est: est, late: late, today: est === today });
       });
-      // Urut terlama -> terbaru berdasarkan waktu order masuk; posisi tidak berubah saat status/pengingat berubah
-      ready.sort(function (a, b) {
-        var c = String(a.o.createdAt || '').localeCompare(String(b.o.createdAt || ''));
-        return c || (b.idx - a.idx);
+      list.sort(function (a, b) {
+        return String(a.o.createdAt || '').localeCompare(String(b.o.createdAt || '')) || (b.idx - a.idx);
       });
-      late.sort(function (a, b) { return b.days - a.days; });
-      return { ready: ready, late: late };
+      return list;
     }
 
+    // Angka di tombol dashboard: order yang estimasinya hari ini atau sudah lewat
     function updateRemindBadge() {
       var el = document.getElementById('ui-remind-badge');
       if (!el) return;
-      var n = remindBuild().ready.filter(function (r) { return r.due; }).length;
+      var n = remindBuild().filter(function (r) { return r.today || r.late > 0; }).length;
       el.textContent = n > 99 ? '99+' : String(n);
       el.classList.toggle('hidden', n === 0);
-    }
-
-
-    function remindMessage(o, days, stage) {
-      var outlet = state.meta.outlet || 'Queen Laundry';
-      var sisa = orderSisa(o);
-      var L = [
-        '======================',
-        outlet,
-        'ID Pelanggan : #' + (o.id || ''),
-        'Nama : ' + (o.customer || ''),
-        'Total : ' + formatRp(orderTotal(o)),
-        'Pembayaran : ' + (sisa > 0 ? 'Belum Lunas' : 'Lunas')
-      ];
-      if (sisa > 0) L.push('Sisa : ' + formatRp(sisa));
-      L.push('Status : ' + (o.status || 'Selesai'));
-      L.push('');
-      L.push('=====================');
-      if (stage <= 0 || days <= 0) {
-        L.push('Cucian kakak sudah selesai dan siap diambil');
-      } else {
-        L.push('Cucian kakak sudah siap diambil sejak ' + days + ' hari yang lalu');
-        if (stage === 2) L.push('Mohon diambil segera agar tidak menumpuk');
-        if (stage >= 3) L.push('Mohon segera diambil, atau hubungi kami jika ada kendala');
-      }
-      return L.join('\n');
-    }
-
-    function remindFmtAt(s) {
-      var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-      return m ? (m[3] + '/' + m[2]) : '';
     }
 
     // Detail yang dibuka dari daftar di modal: tombol kembali balik ke daftar tersebut
@@ -4790,98 +4741,50 @@
     function openRemindModal() {
       var mc = document.getElementById('modal-content'), mw = document.getElementById('modal-wrap'), mh = document.getElementById('modal-head');
       var keepScroll = (mc && mw && mh && !mw.classList.contains('hidden') && mh.textContent === 'Pengingat Cucian') ? mc.scrollTop : 0;
-      var d = remindBuild();
-      var due = d.ready.filter(function (r) { return r.due; }).length;
-      var rows = d.ready.map(function (r) {
-        var o = r.o, hasPhone = !!resolveOrderWhatsAppNumber(o).normalized;
-        var chip = r.lock
-          ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold text-[10.5px]">' + r.lock + '</span>'
-          : r.due
-          ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10.5px]">Perlu diingatkan</span>'
-          : '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold text-[10.5px]">Diingatkan ' + esc(remindFmtAt(o.remindAt)) + '</span>';
-        var age = r.inProcess
-          ? (r.days <= 0 ? 'Estimasi selesai hari ini' : ('Lewat estimasi ' + r.days + ' hari'))
-          : (r.days <= 0 ? 'Siap hari ini' : ('Siap ' + r.days + ' hari'));
-        var procTag = r.inProcess
-          ? ' <span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-semibold text-[10.5px] align-middle">Status: Proses</span>'
-          : ' <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold text-[10.5px] align-middle">Status: Selesai</span>';
-        return '<div class="rm-row p-2.5 rounded-xl border ' + (r.due ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200') + '" data-st="' + (r.inProcess ? 'proses' : 'selesai') + '" data-q="' + esc(o.customer + ' ' + o.id) + '">' +
-          '<div class="flex items-start justify-between gap-2">' +
-            '<div class="min-w-0" style="cursor:pointer" onclick="openDetailFromModal(' + r.idx + ', openRemindModal)">' +
-              '<div class="font-bold text-slate-900 break-words">' + esc(o.customer) + procTag + wetTag(o) + '</div>' +
-              '<div class="text-[11px] text-slate-500">ID ' + esc(o.id) + ' &bull; ' + age + (o.remindCount ? ' &bull; ' + o.remindCount + 'x diingatkan' : '') + '</div>' +
-            '</div>' + chip +
+      var list = remindBuild();
+      var nLate = list.filter(function (r) { return r.late > 0; }).length;
+      var rows = list.map(function (r) {
+        var o = r.o, urgent = r.today || r.late > 0;
+        var chip = r.late > 0 ? ['bg-rose-100 text-rose-800', 'Lewat ' + r.late + ' hari']
+          : r.today ? ['bg-amber-100 text-amber-800', 'Harus selesai hari ini']
+          : ['bg-sky-100 text-sky-800', 'Proses'];
+        var est = r.est ? r.est.split('-').reverse().join('/') : 'belum diisi';
+        return '<div class="rm-row p-2.5 rounded-xl border ' + (urgent ? 'border-amber-300' : 'border-slate-200') + '" data-st="' + (r.late > 0 ? 'lewat' : 'jalan') + '" data-q="' + esc(o.customer + ' ' + o.id) + '">' +
+          '<div class="flex items-start justify-between gap-2" style="cursor:pointer" onclick="openDetailFromModal(' + r.idx + ', openRemindModal)">' +
+            '<div class="min-w-0"><div class="font-bold text-slate-900 break-words">' + esc(o.customer) + wetTag(o) + '</div>' +
+            '<div class="text-[11px] text-slate-500">ID ' + esc(o.id) + ' &bull; Estimasi ' + est + '</div></div>' +
+            '<span class="px-1.5 py-0.5 rounded font-semibold text-[10.5px] ' + chip[0] + '">' + chip[1] + '</span>' +
           '</div>' +
           '<div class="flex gap-2 mt-2">' +
-            (r.lock
-              ? '<button type="button" disabled class="flex-1 py-2 rounded-lg bg-slate-100 text-slate-400 font-semibold text-xs border border-slate-200">WA terkunci: ' + r.lock.toLowerCase() + '</button>'
-              : hasPhone
-              ? '<button type="button" onclick="remindSend(\'' + esc(o.id) + '\')" class="flex-1 py-2 rounded-lg bg-[color:var(--p)] text-white font-bold text-xs">' + (r.due ? 'Kirim Pengingat WA' : 'Kirim Lagi') + '</button>'
-              : '<button type="button" onclick="openDetailFromModal(' + r.idx + ', openRemindModal)" class="flex-1 py-2 rounded-lg bg-slate-100 text-slate-600 font-semibold text-xs border border-slate-300">No. WA kosong, isi dulu</button>') +
+            '<button type="button" onclick="openDetailFromModal(' + r.idx + ', openRemindModal)" class="flex-1 py-2 rounded-lg bg-[color:var(--p)] text-white font-bold text-xs">Buka Order</button>' +
             '<button type="button" onclick="remindSkipAsk(\'' + esc(o.id) + '\')" class="rm-skip px-3 py-2 rounded-lg text-rose-700 font-bold text-xs">Abaikan</button>' +
           '</div></div>';
-      }).join('');
-      if (!rows) rows = '<div class="text-center text-slate-500 py-6">Tidak ada cucian yang menunggu diambil</div>';
+      }).join('') || '<div class="text-center text-slate-500 py-6">Semua order sudah ditandai Selesai</div>';
 
-      var nProses = d.ready.filter(function (r) { return r.inProcess; }).length;
-      var nSemua = d.ready.length;
       openModal('Pengingat Cucian',
         '<div class="space-y-2 text-xs">' +
-        '<div class="font-semibold text-slate-600">' + due + ' cucian perlu diingatkan &bull; ' + d.ready.length + ' menunggu diambil</div>' +
+        '<div class="font-semibold text-slate-600">' + list.length + ' order belum selesai &bull; ' + nLate + ' lewat estimasi</div>' +
         '<input id="rm-search" type="search" class="rm-search" placeholder="Cari nama atau ID pelanggan" aria-label="Cari nama atau ID pelanggan" autocomplete="off" value="' + esc(REMIND_Q) + '" oninput="remindFilter()">' +
-        '<div class="rm-tabs">' + [['semua', 'Semua', nSemua], ['proses', 'Proses', nProses], ['selesai', 'Selesai', nSemua - nProses]].map(function (t) {
+        '<div class="rm-tabs">' + [['semua', 'Semua', list.length], ['lewat', 'Terlambat', nLate], ['jalan', 'Belum lewat', list.length - nLate]].map(function (t) {
           return '<button type="button" data-tab="' + t[0] + '" class="' + remindTabClass(t[0]) + '" onclick="remindFilter(\'' + t[0] + '\')">' + t[1] + ' (' + t[2] + ')</button>';
         }).join('') + '</div>' +
         rows +
-        '<div id="rm-empty" class="hidden text-center text-slate-500 py-6">Tidak ada cucian yang cocok</div>' +
-        '<div class="text-[11px] text-slate-400">Urutan: pelanggan terlama di atas. Pengingat bertahap saat cucian siap (H+0), lalu H+3, H+7, dan H+14. Pesan WA disiapkan otomatis, Anda tinggal menekan kirim di WhatsApp. Cucian tetap tampil walau status masih Proses selama tanggal estimasinya sudah tercapai. Ubah ke Selesai bila sudah siap. Setelah status Ambil, cucian otomatis hilang dari daftar ini.</div>' +
+        '<div id="rm-empty" class="hidden text-center text-slate-500 py-6">Tidak ada order yang cocok</div>' +
+        '<div class="text-[11px] text-slate-400">Order hilang dari daftar ini setelah statusnya ditekan Selesai. Urutan: order terlama di atas.</div>' +
         '</div>');
-      if (nSemua) remindFilter();
+      if (list.length) remindFilter();
       if (keepScroll && mc) mc.scrollTop = keepScroll;
-    }
-
-    function remindSend(id) {
-      var idx = -1;
-      state.orders.forEach(function (x, i) { if (x.id === id) idx = i; });
-      var o = state.orders[idx];
-      if (!o) return;
-      var r = remindBuild().ready.filter(function (x) { return x.o === o; })[0];
-      if (!r) { showToast('Order tidak lagi menunggu diambil'); openRemindModal(); return; }
-      if (r.lock) { showToast('Belum bisa dikirim: ' + r.lock.toLowerCase()); openRemindModal(); return; }
-      var resolved = resolveOrderWhatsAppNumber(o);
-      if (!resolved.normalized) { showToast('Nomor WA belum tersedia'); return; }
-      var msg = remindMessage(o, r.days, r.stage);
-      var prevAt = o.waSentAt, prevTo = o.waSentTo;
-      var now = new Date(), pad = function (n) { return String(n).padStart(2, '0'); };
-      showToast('Membuka WA +' + resolved.normalized + '...');
-      launchWhatsAppUrl(resolved.normalized, msg, o);
-      // Jangan timpa "Nota WA Terakhir" dengan pengiriman pengingat
-      if (prevAt === undefined) delete o.waSentAt; else o.waSentAt = prevAt;
-      if (prevTo === undefined) delete o.waSentTo; else o.waSentTo = prevTo;
-      persistAll();
-      // Baru dicatat "diingatkan" kalau kasir memastikan pesannya terkirim
-      askConfirm('Sudah Terkirim?', 'Apakah pengingat untuk <b>' + esc(o.customer) + '</b> sudah terkirim di WhatsApp?', function () {
-        var cur = state.orders.filter(function (x) { return x.id === id; })[0];
-        if (!cur) return;
-        var now = new Date(), pad = function (n) { return String(n).padStart(2, '0'); };
-        cur.remindStage = r.stage;
-        cur.remindAt = getLocalDateStr(now) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
-        cur.remindCount = (Number(cur.remindCount) || 0) + 1;
-        persistAll();
-        updateRemindBadge();
-        openRemindModal();
-      }, 'Ya, Terkirim');
     }
 
     function remindSkipAsk(id) {
       var o = state.orders.filter(function (x) { return x.id === id; })[0];
       if (!o) return;
-      askConfirm('Abaikan Pengingat', 'Hentikan pengingat untuk order <b>' + esc(o.id) + '</b> a.n. ' + esc(o.customer) + '? Order tidak dihapus, hanya hilang dari daftar ini.', function () {
-        o.remindSkip = true;
+      askConfirm('Abaikan Pengingat', 'Sembunyikan dari pengingat order <b>' + esc(o.id) + '</b> a.n. ' + esc(o.customer) + '? Order tidak dihapus, hanya hilang dari daftar ini.', function () {
+        o.unfinishedSkip = true;
         persistAll();
         updateRemindBadge();
         openRemindModal();
-        showToast('Pengingat dihentikan untuk order ini');
+        showToast('Order disembunyikan dari pengingat');
       });
     }
 
@@ -6129,7 +6032,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v197';
+    var APP_VERSION = 'Q.v198';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
