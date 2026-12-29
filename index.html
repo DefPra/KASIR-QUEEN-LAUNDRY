@@ -4832,6 +4832,10 @@
       openIronModal(true);
     }
 
+    function ironDaysBetween(from, to) {
+      return Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400000);
+    }
+
     function openIronModal(keepDate) {
       var realToday = getLocalDateStr(new Date());
       if (keepDate !== true || !ironViewDate) ironViewDate = realToday;
@@ -4840,11 +4844,17 @@
       var rows = [];
       state.orders.forEach(function (o) {
         if ((o.branch || br) !== br) return;
-        if (o.estimatedFinishDate !== today || o.skipIron || o.status === 'Ambil') return;
+        var est = String(o.estimatedFinishDate || '').slice(0, 10);
+        if (!est || o.skipIron || o.status === 'Selesai' || o.status === 'Ambil') return;
+        // Belum selesai & lewat tanggal: pindah ke hari ini (tanggal estimasi asli tidak diubah)
+        var late = est < realToday ? ironDaysBetween(est, realToday) : 0;
+        if ((late ? realToday : est) !== today) return;
         var its = (o.items || []).filter(isIronItem);
-        if (its.length) rows.push({ o: o, its: its });
+        if (its.length) rows.push({ o: o, its: its, late: late });
       });
+      rows.sort(function (a, b) { return b.late - a.late; });
       rows = sortPrioFirst(rows, function (r) { return r.o; });
+      var lateCount = rows.filter(function (r) { return r.late; }).length;
       var html = rows.map(function (r) {
         var lines = r.its.map(function (it) {
           return '<div class="iron-item">' + esc(it.name) + ' &bull; ' + formatQty(trunc2(it.qty)) + ' ' + esc(unitLbl(it.unit)) + '</div>';
@@ -4853,6 +4863,7 @@
           '<div class="min-w-0 flex-1">' +
             '<div class="iron-name">' + esc(r.o.customer) + wetTag(r.o) + (r.o.priority ? ' <span class="iron-tag">PRIORITAS</span>' : '') + '</div>' +
             '<div class="iron-sub">' + esc(r.o.id) + ' &bull; ' + esc(r.o.estimation || '') + ' &bull; Ambil: ' + esc(formatIronDateLabel(r.o.estimatedFinishDate)) + '</div>' +
+            (r.late ? '<div style="color:#dc2626;font-weight:700;margin-top:3px">Lewat ' + r.late + ' hari</div>' : '') +
             '<div class="iron-prod">' + lines + '</div>' +
             (prioNoteHtml(r.o) ? '<div class="mt-1.5">' + prioNoteHtml(r.o) + '</div>' : '') +
           '</div>' +
@@ -4869,7 +4880,7 @@
         '<button type="button" onclick="stepIronDate(1)" class="iron-pill">Next &rsaquo;</button></div>';
       openModal('Setrika Hari Ini',
         '<div class="iron-wrap space-y-2 text-xs">' + nav +
-        '<div class="iron-count">' + rows.length + ' order estimasi pengambilan ' + (isToday ? 'hari ini' : 'pada tanggal ini') + '</div>' +
+        '<div class="iron-count">' + rows.length + ' order estimasi pengambilan ' + (isToday ? 'hari ini' : 'pada tanggal ini') + (lateCount ? ' (' + lateCount + ' lewat hari)' : '') + '</div>' +
         '<div class="iron-list">' + html + '</div>' +
         '<div class="iron-foot">Tombol Hapus hanya menghilangkan order dari daftar ini, order tidak terhapus.</div></div>');
     }
@@ -6049,7 +6060,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v205';
+    var APP_VERSION = 'Q.v207';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
