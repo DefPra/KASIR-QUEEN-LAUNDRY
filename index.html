@@ -1454,6 +1454,14 @@
     }
   }
   </style>
+  <style id="jam-halaman">
+    /* Hari, tanggal & jam di sudut kanan atas tiap layar penuh */
+    .ql-now { display: block; order: -1; flex: 0 0 100%; text-align: right; font-size: 10.5px; line-height: 1.25; font-weight: 500; opacity: .75; white-space: nowrap; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+    [id$="-screen"] > div:first-child:has(> .ql-now) { flex-wrap: wrap; }
+    #modal-wrap > div > div:first-child { flex-wrap: wrap; }
+    [id$="-screen"] > div:first-child > .ql-now ~ div.min-w-0 { flex: 1 1 0; }
+    #modal-wrap:not(.modal-full) .ql-now { display: none; }
+  </style>
 </head>
 <body>
   <!-- Pemanasan Tailwind: semua kelas dibuat sejak awal agar pop-up pertama tidak tampil polos lalu berubah (kedip) -->
@@ -1840,7 +1848,7 @@
 
   <!-- LAYAR PENUH ESTIMASI -->
   <div id="stats-screen">
-    <div class="bg-white px-4 py-3 border-b border-slate-200 shadow-sm flex items-center shrink-0">
+    <div class="bg-white px-4 py-3 border-b border-slate-200 shadow-sm flex items-center shrink-0"><span class="ql-now" aria-label="Hari, tanggal, dan jam"></span>
       <div class="flex items-center gap-3.5">
         <button type="button" onclick="closeStatsScreen()" class="p-1.5 -ml-1.5 rounded-full hover:bg-slate-100 text-slate-700" title="Kembali">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
@@ -1858,7 +1866,7 @@
   </div>
 
   <div id="arsip-screen">
-    <div class="bg-white px-4 py-3 border-b border-slate-200 shadow-sm flex items-center justify-between shrink-0">
+    <div class="bg-white px-4 py-3 border-b border-slate-200 shadow-sm flex items-center justify-between shrink-0"><span class="ql-now" aria-label="Hari, tanggal, dan jam"></span>
       <div class="flex items-center gap-3.5">
         <button type="button" onclick="closeArsipScreen()" class="p-1.5 -ml-1.5 rounded-full hover:bg-slate-100 text-slate-700" title="Kembali">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
@@ -1903,7 +1911,7 @@
   </div>
 
   <div id="cust-screen">
-    <div class="bg-white px-4 py-3 border-b border-slate-200 shadow-sm flex items-center justify-between gap-2 shrink-0">
+    <div class="bg-white px-4 py-3 border-b border-slate-200 shadow-sm flex items-center justify-between gap-2 shrink-0"><span class="ql-now" aria-label="Hari, tanggal, dan jam"></span>
       <div class="flex items-center gap-3.5 min-w-0">
         <button type="button" onclick="closeCustScreen()" class="p-1.5 -ml-1.5 rounded-full hover:bg-slate-100 text-slate-700 shrink-0" title="Kembali">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
@@ -1932,7 +1940,7 @@
   </div>
 
   <div id="estimasi-screen">
-    <div class="bg-white px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+    <div class="bg-white px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0"><span class="ql-now" aria-label="Hari, tanggal, dan jam"></span>
       <div class="flex items-center gap-3.5 min-w-0">
         <button type="button" onclick="closeEstimasiScreen()" class="p-1.5 -ml-1.5 rounded-full hover:bg-slate-100 text-slate-700 shrink-0" title="Kembali">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -1967,7 +1975,7 @@
 
   <!-- LAYAR PENUH GAJI HARIAN & KASBON KARYAWAN -->
   <div id="gk-screen">
-    <div class="bg-white px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+    <div class="bg-white px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0"><span class="ql-now" aria-label="Hari, tanggal, dan jam"></span>
       <div class="flex items-center gap-3.5 min-w-0">
         <button type="button" onclick="closeGkScreen()" class="p-1.5 -ml-1.5 rounded-full hover:bg-slate-100 text-slate-700 shrink-0" title="Kembali">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
@@ -2030,7 +2038,7 @@
 
   <!-- LAYAR PENUH KAS HARI INI -->
   <div id="kas-hari-screen">
-    <div class="bg-white px-4 py-3 border-b border-slate-200 flex items-center gap-3.5 shrink-0">
+    <div class="bg-white px-4 py-3 border-b border-slate-200 flex items-center gap-3.5 shrink-0"><span class="ql-now" aria-label="Hari, tanggal, dan jam"></span>
       <button type="button" onclick="closeKasHariIniScreen()" class="p-1.5 -ml-1.5 rounded-full hover:bg-slate-100 text-slate-700" title="Kembali">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/>
@@ -2043,7 +2051,7 @@
 
   <!-- LAYAR PENUH DETAIL ORDER -->
   <div id="detail-screen">
-    <div class="bg-white px-4 py-3 border-b border-slate-200 flex items-center gap-3 shrink-0">
+    <div class="bg-white px-4 py-3 border-b border-slate-200 flex items-center gap-3 shrink-0"><span class="ql-now" aria-label="Hari, tanggal, dan jam"></span>
       <button type="button" onclick="closeDetailScreen()" class="p-1.5 -ml-1.5 rounded-full hover:bg-slate-100 text-slate-700" title="Kembali">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/>
@@ -2093,7 +2101,7 @@
 
   <div id="modal-wrap" onclick="if(event.target===this) closeModal()" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/55 p-0 sm:p-4">
     <div class="bg-white w-full max-w-[440px] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
-      <div class="px-4 py-3 bg-[color:var(--p)] text-white flex items-center justify-between shrink-0 no-print">
+      <div class="px-4 py-3 bg-[color:var(--p)] text-white flex items-center justify-between shrink-0 no-print"><span class="ql-now" aria-label="Hari, tanggal, dan jam"></span>
         <h3 id="modal-head" class="font-bold text-sm">Modal</h3>
         <button type="button" onclick="closeModal()" class="p-1 rounded-lg hover:bg-white/20">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -2914,8 +2922,11 @@
       if (minuteHand) minuteHand.style.transform = 'rotate(' + minuteAngle.toFixed(2) + 'deg)';
       if (secondHand) secondHand.style.transform = 'rotate(' + secondAngle.toFixed(2) + 'deg)';
 
-      if (el) {
-        el.textContent = days[wita.weekdayIdx] + ', ' + wita.day + ' ' + months[wita.monthIdx] + ' ' + wita.year + ', ' + pad(hours) + '.' + pad(minutes) + ' WITA';
+      var teks = days[wita.weekdayIdx] + ', ' + wita.day + ' ' + months[wita.monthIdx] + ' ' + wita.year + ', ' + pad(hours) + '.' + pad(minutes) + ' WITA';
+      if (el && el.textContent !== teks) el.textContent = teks;
+      var semua = document.getElementsByClassName('ql-now');
+      for (var i = 0; i < semua.length; i++) {
+        if (semua[i].textContent !== teks) semua[i].textContent = teks;
       }
     }
 
@@ -6060,7 +6071,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v207';
+    var APP_VERSION = 'Q.v208';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
