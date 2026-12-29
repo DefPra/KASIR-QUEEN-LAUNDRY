@@ -1465,6 +1465,20 @@
     <div class="ql-fly" id="ql-fword"><span>Queen Laundry</span></div>
   </div>
 
+  <script>
+    // Lewati splash jika aplikasi baru saja dipakai (mis. dimuat ulang oleh HP setelah lama di latar belakang)
+    (function () {
+      function catat() { try { localStorage.setItem('ql_last_seen', String(Date.now())); } catch (e) {} }
+      try {
+        var t = Number(localStorage.getItem('ql_last_seen') || 0);
+        if (t && Date.now() - t < 86400000) document.getElementById('ql-splash').classList.add('done');
+      } catch (e) {}
+      document.addEventListener('visibilitychange', catat);
+      window.addEventListener('pagehide', catat);
+      catat();
+    })();
+  </script>
+
   <div class="app-shell flex flex-col">
     <!-- 1. HEADER UTAMA -->
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-xs px-3.5 py-2 border-b border-slate-200/90 flex items-center justify-between gap-2">
@@ -6035,7 +6049,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v204';
+    var APP_VERSION = 'Q.v205';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
@@ -9592,7 +9606,7 @@
 
     // ===== SPLASH PEMBUKA =====
     function qlSplash() {
-      var sp = document.getElementById('ql-splash'); if (!sp) return;
+      var sp = document.getElementById('ql-splash'); if (!sp || sp.classList.contains('done')) return;
       var fc = document.getElementById('ql-fcrown'), fw = document.getElementById('ql-fword'),
           tT = document.getElementById('ql-tile'), tW = document.getElementById('ui-outlet'), T = [], over = false;
       function end() {
