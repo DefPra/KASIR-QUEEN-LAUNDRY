@@ -2653,6 +2653,29 @@
       }, 400);
     }
 
+    /* Buang permanen data bertanda _del yang sudah lebih dari 30 hari (semua HP sudah sempat sinkron). Hanya pemilik. */
+    function bersihkanDataTerhapus() {
+      if (!CLOUD.db || !CLOUD.uid || isStaff()) return;
+      var kunci = 'ql_bersih_' + (CLOUD.dataUid || CLOUD.uid);
+      if (Date.now() - Number(localStorage.getItem(kunci) || 0) < 86400000) return;
+      var batas = Date.now() - 30 * 86400000;
+      cloudCols().forEach(function (c) {
+        cloudCol(c).where('_del', '==', true).get({ source: 'server' }).then(function (snap) {
+          var batch = CLOUD.db.batch(), n = 0;
+          snap.forEach(function (doc) {
+            var u = doc.data()._u;
+            if (n < 400 && u && u.toMillis && u.toMillis() < batas) { batch.delete(doc.ref); n++; }
+          });
+          localStorage.setItem(kunci, String(Date.now()));
+          if (n) return batch.commit();
+        }).catch(function () {
+          /* offline atau ditolak: dicoba lagi nanti */
+        });
+      });
+    }
+    setTimeout(bersihkanDataTerhapus, 30000);
+    setInterval(bersihkanDataTerhapus, 60 * 60000);
+
     function openCloudModal() {
       if (ownerOnly()) return;
       var has = !!cloudCfg();
@@ -2703,6 +2726,13 @@
     // Hanya field yang boleh dilihat pelanggan yang dikirim: nama, nomor order, status, estimasi.
     // Data yang dikirim ke halaman status pelanggan (koleksi lacak).
     // Tidak ikut: nomor HP, nama kasir, catatan internal.
+    /* Jam cucian diambil, dipakai halaman lacak untuk menghanguskan nota setelah 24 jam */
+    function waktuDiambil(o) {
+      if (o.status !== 'Ambil' || !o.takenAt) return '';
+      var d = new Date(String(o.takenAt).replace(' ', 'T'));
+      return isNaN(d.getTime()) ? '' : d.toISOString();
+    }
+
     function publicPayload(o) {
       var wet = !!o.wet;
       var subtotal = Number(o.subtotal || o.total || 0);
@@ -2737,6 +2767,7 @@
         estimasi: String(o.estimatedFinishDate || o.estimation || ''),
         tanggal: String(o.createdAt || ''),
         outlet: String((state.meta && state.meta.outlet) || 'Queen Laundry'),
+        diambilAt: waktuDiambil(o),
         basah: wet,
         pembayaran: wet ? 'Belum ditimbang' : (paid ? 'Lunas' : 'Belum Lunas'),
         subtotal: subtotal,
@@ -2748,21 +2779,63 @@
       };
     }
 
+    /* Antrean hapus salinan lacak untuk order yang dihapus; disimpan agar tetap dicoba walau sedang offline */
+    var KUNCI_HAPUS_LACAK = 'ql_lacak_hapus';
+    function antreanHapusLacak() {
+      try { return JSON.parse(localStorage.getItem(KUNCI_HAPUS_LACAK) || '[]') || []; } catch (e) { return []; }
+    }
+    function antreHapusLacak(token) {
+      if (!token) return;
+      var q = antreanHapusLacak();
+      if (q.indexOf(token) < 0) q.push(token);
+      try { localStorage.setItem(KUNCI_HAPUS_LACAK, JSON.stringify(q)); } catch (e) {}
+      publicStatusSyncSoon();
+    }
+    function prosesHapusLacak(sigKey) {
+      /* order yang muncul lagi (mis. dipulihkan dari backup) tidak dihapus */
+      var ada = {};
+      state.orders.forEach(function (o) { if (o && o.publicToken) ada[o.publicToken] = 1; });
+      antreanHapusLacak().filter(function (t) { return !ada[t]; }).forEach(function (t) {
+        CLOUD.db.collection(PUBLIC_STATUS_COL).doc(t).delete().then(function () {
+          try {
+            localStorage.setItem(KUNCI_HAPUS_LACAK, JSON.stringify(antreanHapusLacak().filter(function (x) { return x !== t; })));
+            var map = JSON.parse(localStorage.getItem(sigKey) || '{}') || {};
+            delete map[t];
+            localStorage.setItem(sigKey, JSON.stringify(map));
+          } catch (e) {}
+        }).catch(function () {
+          /* gagal: tetap di antrean, dicoba lagi */
+        });
+      });
+    }
+
     var publicStatusT = null;
     function publicStatusSync() {
       if (!CLOUD.db || !CLOUD.uid) return;
       var sigKey = 'ql_pubsig_' + (CLOUD.dataUid || CLOUD.uid);
       var sigMap = {};
       try { sigMap = JSON.parse(localStorage.getItem(sigKey) || '{}') || {}; } catch (e) { sigMap = {}; }
+      prosesHapusLacak(sigKey);
 
       var cutoff = new Date(Date.now() - PUBLIC_STATUS_MAX_AGE_DAYS * 86400000).toISOString().slice(0, 10);
       var batch = CLOUD.db.batch();
       var count = 0;
       var tokenBaru = false;
+      /* Salinan lacak dihapus 24 jam setelah diambil. Batch dipisah agar update status tetap jalan jika hapus ditolak. */
+      var hapusBatch = CLOUD.db.batch();
+      var dihapus = [];
 
       state.orders.forEach(function (o) {
         if (!o || !o.id) return;
         if (!o.publicToken) { o.publicToken = makePublicToken(); tokenBaru = true; }
+        var diambil = waktuDiambil(o);
+        if (diambil && Date.now() - new Date(diambil).getTime() >= 86400000) {
+          if (sigMap[o.publicToken] !== 'hapus' && dihapus.length < 400) {
+            hapusBatch.delete(CLOUD.db.collection(PUBLIC_STATUS_COL).doc(o.publicToken));
+            dihapus.push(o.publicToken);
+          }
+          return;
+        }
         if (String(o.createdAt || '').slice(0, 10) < cutoff) return;
 
         var payload = publicPayload(o);
@@ -2776,9 +2849,24 @@
       });
 
       if (tokenBaru) { try { saveJSON(KEYS.ORDERS, state.orders); } catch (e) {} }
+      if (dihapus.length) {
+        hapusBatch.commit().then(function () {
+          var map = {};
+          try { map = JSON.parse(localStorage.getItem(sigKey) || '{}') || {}; } catch (e) { map = {}; }
+          dihapus.forEach(function (t) { map[t] = 'hapus'; });
+          try { localStorage.setItem(sigKey, JSON.stringify(map)); } catch (e) {}
+        }).catch(function () {
+          /* gagal: dicoba lagi pada sinkron berikutnya */
+        });
+      }
       if (!count) return;
       batch.commit().then(function () {
-        try { localStorage.setItem(sigKey, JSON.stringify(sigMap)); } catch (e) {}
+        /* gabungkan, supaya tanda 'hapus' tidak tertimpa */
+        try {
+          var map = JSON.parse(localStorage.getItem(sigKey) || '{}') || {};
+          Object.keys(sigMap).forEach(function (t) { if (dihapus.indexOf(t) < 0) map[t] = sigMap[t]; });
+          localStorage.setItem(sigKey, JSON.stringify(map));
+        } catch (e) {}
       }).catch(function () {
         /* gagal: akan dicoba lagi pada perubahan berikutnya */
       });
@@ -2787,6 +2875,10 @@
       clearTimeout(publicStatusT);
       publicStatusT = setTimeout(publicStatusSync, 1200);
     }
+
+    /* Cek berkala selama aplikasi terbuka, walau tidak ada transaksi baru */
+    setTimeout(publicStatusSyncSoon, 20000);
+    setInterval(publicStatusSyncSoon, 15 * 60000);
 
     function persistAll() {
       saveJSON(KEYS.META, state.meta);
@@ -6112,7 +6204,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v210';
+    var APP_VERSION = 'Q.v214';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
@@ -8002,6 +8094,7 @@
 
     function deleteOrder(idx) {
       if (ownerOnly()) return;
+      if (state.orders[idx]) antreHapusLacak(state.orders[idx].publicToken);
       state.orders.splice(idx, 1);
       persistAll();
       closeDetailScreen();
@@ -9482,7 +9575,12 @@
       askConfirm('Setujui Penghapusan', 'Order <b>' + esc(r.orderId) + '</b> a.n. ' + esc(r.customer) + ' akan dihapus permanen. Lanjutkan?', function () {
         var i = state.orders.findIndex(function (o) { return o.id === r.orderId; });
         if (i > -1) deleteOrder(i);
-        else { try { cloudCol('orders').doc(cloudDocId(r.orderId)).delete(); } catch (e) {} }
+        else {
+          try {
+            var ref = cloudCol('orders').doc(cloudDocId(r.orderId));
+            ref.get().then(function (doc) { if (doc.exists) antreHapusLacak(doc.data().publicToken); return ref.delete(); }).catch(function () {});
+          } catch (e) {}
+        }
         delreqRef(id).update({ status: 'approved', handledAt: new Date().toISOString() }).catch(function () {});
         closeModal();
         showToast('Order dihapus');
