@@ -11,7 +11,6 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
@@ -253,27 +252,6 @@
         display: none !important;
       }
     }
-    /* ===== SPLASH PEMBUKA: mahkota + tulisan terbang ke banner dashboard ===== */
-    #ql-splash { position: fixed; inset: 0; z-index: 100; animation: qlSafe 0s linear 6s forwards; }
-    #ql-splash.done { display: none; }
-    @keyframes qlSafe { to { visibility: hidden; pointer-events: none; } }
-    #ql-splash .ql-bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, var(--pd) 0%, var(--pdd) 70%); transition: opacity .55s ease; }
-    #ql-splash.land .ql-bg { opacity: 0; }
-    #ql-splash .ql-fly { position: fixed; left: 0; top: 0; transform-origin: 0 0; opacity: 0;
-      transition: transform .72s cubic-bezier(.65,0,.25,1), color .72s ease, background-color .72s ease, border-color .72s ease; }
-    #ql-splash.in .ql-fly { opacity: 1; }
-    #ql-fcrown { box-sizing: border-box; border-radius: 16px; display: flex; align-items: center; justify-content: center;
-      color: #eef3f8; background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .25); }
-    #ql-fcrown svg { width: 20px; height: 20px; fill: currentColor; }
-    #ql-splash.land #ql-fcrown { color: var(--p); background: rgb(var(--p-rgb) / .16); border-color: rgb(var(--p-rgb) / .15); }
-    #ql-fword { font-family: 'Great Vibes', cursive; font-size: 42px; line-height: 1.25; white-space: nowrap; text-align: center; color: #eef3f8; }
-    #ql-splash.land #ql-fword { color: var(--p); }
-    #ql-fword span { display: block; clip-path: inset(-30% 100% -30% -10%); }
-    #ql-splash.in #ql-fcrown svg { animation: qlPop .4s cubic-bezier(.3,1.5,.5,1) both; }
-    #ql-splash.in #ql-fword span { animation: qlWrite .65s cubic-bezier(.5,0,.2,1) .15s forwards; }
-    @keyframes qlPop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
-    @keyframes qlWrite { to { clip-path: inset(-30% -10% -30% -10%); } }
-    @media (prefers-reduced-motion: reduce) { #ql-splash .ql-fly, #ql-splash .ql-bg { transition-duration: .01ms !important; } #ql-splash .ql-fly * { animation-duration: .01ms !important; } }
 
     /* ===== TAMPILAN KELOLA PRODUK: kartu per produk + form edit. Hanya tampilan. ===== */
     .pm-add { border-radius: 16px; background: linear-gradient(135deg, rgb(var(--p-rgb)/0.12), rgb(var(--p-rgb)/0.03)); border: 1px solid rgb(var(--p-rgb)/0.25); overflow: hidden; }
@@ -1283,21 +1261,16 @@
       background:linear-gradient(135deg,#ffffff 0%,#f6faff 55%,#e3f0ff 100%) !important;border:2px solid #fff !important;
       box-shadow:0 0 0 1px var(--pa),0 4px 0 var(--pa),0 10px 22px rgb(var(--pm-rgb) / .18) !important;}
     #ql-banner::before{content:"";position:absolute;left:-10%;top:-60%;width:38%;height:150%;transform:rotate(38deg);background:linear-gradient(90deg,transparent,rgb(190 220 255 / .35),transparent);pointer-events:none;}
-    html body #tab-home #ql-tile, #ql-splash #ql-fcrown{border-radius:50%;background:radial-gradient(circle at 32% 22%,var(--pm) 0%,var(--p) 38%,var(--pdd) 100%);
+    html body #tab-home #ql-tile{border-radius:50%;background:radial-gradient(circle at 32% 22%,var(--pm) 0%,var(--p) 38%,var(--pdd) 100%);
       border:2px solid var(--pa);box-shadow:0 0 12px rgb(var(--pm-rgb) / .45),inset 0 2px 3px rgb(255 255 255 / .35);}
     html body #tab-home #ql-tile{position:relative;width:46px;height:46px;margin:0 auto;display:flex;align-items:center;justify-content:center;}
     html body #tab-home #ql-tile svg{width:24px;height:24px;color:#fff;}
-    #ql-splash #ql-fcrown, #ql-splash.land #ql-fcrown{color:#fff;background:radial-gradient(circle at 32% 22%,var(--pm) 0%,var(--p) 38%,var(--pdd) 100%);border-color:var(--pa);}
-    #ql-splash #ql-fcrown svg{width:24px;height:24px;}
     /* nama outlet selain "Queen Laundry" tetap tampil sebagai teks biru */
     html body #ui-outlet{position:relative;background-image:linear-gradient(175deg,var(--p) 0%,var(--pd) 55%,var(--pdd) 100%) !important;animation:none;}
     @supports ((-webkit-mask-size:contain) or (mask-size:contain)){
       html body #ui-outlet.ql-art, #detail-body .dt-brand.ql-art{display:block;position:relative;width:min(250px,80%);aspect-ratio:1310/306;margin:0 auto;padding:0;max-width:100%;
         overflow:hidden;white-space:nowrap;font-size:20px;color:transparent;background:none !important;filter:none;}
       #ui-outlet.ql-art::after, #detail-body .dt-brand.ql-art::after{content:"";position:absolute;inset:0;background:linear-gradient(175deg,var(--p) 0%,var(--pd) 55%,var(--pdd) 100%);-webkit-mask:var(--ql-art) center/contain no-repeat;mask:var(--ql-art) center/contain no-repeat;}
-      #ql-splash #ql-fword.ql-art span{position:relative;height:100%;color:transparent;overflow:visible;}
-      #ql-splash #ql-fword.ql-art span::after{content:"";position:absolute;inset:0;background-color:#fff;transition:background-color .72s ease;-webkit-mask:var(--ql-art) center/contain no-repeat;mask:var(--ql-art) center/contain no-repeat;}
-      #ql-splash.land #ql-fword.ql-art span::after{background-color:var(--pdd);}
     }
   }
   </style>
@@ -1507,25 +1480,30 @@
   <!-- Pemanasan Tailwind: semua kelas dibuat sejak awal agar pop-up pertama tidak tampil polos lalu berubah (kedip) -->
   <div id="ql-tw-warm" aria-hidden="true" style="display:none !important" class="(HM.chart (HM.mode (HM.view (g (has (multi (o.paid (o.status (old (on (pos (r.due (r.paid (state.actCollapsed (up -ml-1.5 -mt-0.5 -mt-1 -right-1 -top-2 -translate-x-1/2 -translate-y-1/2 3) : === FB Math.min(all.length, [-webkit-touch-callout:none] absolute act-bar act-handle act-wrap active:bg-[#174f30] active:bg-[color:var(--pdd)] active:bg-[color:var(--t1)] active:bg-[rgb(var(--t2-rgb)/0.6)] active:scale-95 align-middle analog-clock-svg app-shell appearance-none arsip-act arsip-pill arsip-sel backdrop-blur-xs bg-[#247a4c] bg-[#259b52] bg-[#2b7a5b] bg-[#2e7d1e] bg-[#34789c] bg-[#3c7ea6] bg-[#6c427a] bg-[#6d3939] bg-[#7a1230] bg-[#825836] bg-[#8e4b96] bg-[#8f3d56] bg-[#b83b3b] bg-[#c44b4f] bg-[#e0302b] bg-[#e0524d] bg-[#f1f5f9] bg-[#f8f9fa] bg-[color:var(--bg)] bg-[color:var(--p)] bg-[color:var(--pd)] bg-[color:var(--pdd)] bg-[color:var(--t1)] bg-amber-100 bg-amber-50 bg-clip-text bg-emerald-100 bg-emerald-50 bg-emerald-600 bg-gradient-to-br bg-gradient-to-r bg-gradient-to-tr bg-purple-100 bg-rose-100 bg-rose-50 bg-rose-600 bg-sky-100 bg-slate-100 bg-slate-200 bg-slate-300 bg-slate-50 bg-slate-900/55 bg-slate-900/60 bg-slate-900/70 bg-transparent bg-white bg-white/95 block border border-2 border-4 border-[color:var(--p)] border-[color:var(--t2)] border-[rgb(var(--p-rgb)/0.15)] border-[rgb(var(--p-rgb)/0.4)] border-amber-200 border-b border-b-2 border-dashed border-emerald-200 border-r border-rose-200 border-slate-100 border-slate-200 border-slate-200/80 border-slate-200/90 border-slate-300 border-slate-400 border-slate-900 border-t border-transparent border-y bottom-16 bottom-6 bottom-nav break-words btnCls card-box clock-hand clock-second-hand cursor-pointer cust-btn cust-row divide-slate-200 divide-y drop-shadow-2xs fixed flex flex-1 flex-col flex-wrap focus:border-[color:var(--p)] font-aesthetic font-bold font-extrabold font-medium font-mono font-normal font-sans font-semibold from-[color:var(--pdd)] from-[rgb(var(--p-rgb)/0.15)] from-white gap-0.5 gap-1 gap-1.5 gap-2 gap-2.5 gap-3 gap-3.5 gap-x-4 gap-y-1.5 grid grid-cols-2 grid-cols-3 grid-cols-4 grid-cols-7 grid-cols-[1fr_1fr_auto] grid-cols-[1fr_auto] h-1.5 h-10 h-11 h-14 h-2.5 h-20 h-24 h-3 h-3.5 h-4 h-5 h-6 h-8 h-9 h-[22px] h-full hidden hover:bg-[#1d633d] hover:bg-[#216148] hover:bg-[#29617f] hover:bg-[#2f6687] hover:bg-[#572c2c] hover:bg-[#573463] hover:bg-[#69462a] hover:bg-[#732f44] hover:bg-[#763c7d] hover:bg-[#9c2f2f] hover:bg-[#a93c40] hover:bg-[color:var(--pd)] hover:bg-[color:var(--pdd)] hover:bg-[color:var(--t1)] hover:bg-[color:var(--t2)] hover:bg-[rgb(var(--t1-rgb)/0.6)] hover:bg-[rgb(var(--t1-rgb)/0.7)] hover:bg-rose-200 hover:bg-slate-100 hover:bg-slate-200 hover:bg-slate-50 hover:bg-slate-50/90 hover:bg-white/20 hover:bg-white/60 hover:border-[color:var(--p)] hover:underline icon-3d-plate icon-3d-svg inline-block inline-flex inset-0 ironBtnClass(productIsIron(p)) items-center items-end items-start justify-between justify-center justify-end kas-blue-panel kas-divider leading-[1.35] leading-[22px] leading-none leading-relaxed leading-snug leading-tight left-1/2 left-3 lunasBtnColor max-h-[88vh] max-w-[225px] max-w-[340px] max-w-[408px] max-w-[440px] max-w-[82px] max-w-[90vw] mb-0.5 mb-1 mb-1.5 mb-2 mb-2.5 mb-3 min-h-0 min-h-[1rem] min-w-0 min-w-[22px] min-w-[64px] ml-1 mt-0.5 mt-1 mt-1.5 mt-2 mt-2.5 mt-3 mt-4 mx-3 mx-auto nav-3d-badge nav-3d-svg no-print opacity-100 opacity-80 outline-none overflow-hidden overflow-x-auto overflow-y-auto owner-only p-0 p-0.5 p-1 p-1.5 p-2 p-2.5 p-3 p-3.5 p-4 p-6 payBadgeClass pb-0.5 pb-10 pb-2 pb-2.5 pb-24 pb-3 pb-4 pb-6 pb-8 pl-3.5 pl-9 pointer-events-none pr-10 pr-2 pr-3 pr-7 pt-0.5 pt-1 pt-2 pt-2.5 pt-3 pt-4 px-1 px-1.5 px-10 px-2 px-2.5 px-3 px-3.5 px-4 px-5 px-6 py-0.5 py-1 py-1.5 py-10 py-2 py-2.5 py-3 py-3.5 py-4 py-5 py-6 py-8 ql-bg ql-fly relative right-1 right-2 right-4 rounded rounded-2xl rounded-full rounded-lg rounded-md rounded-t-2xl rounded-xl select-none shadow shadow-2xl shadow-lg shadow-sm shadow-xs shrink-0 sm:items-center sm:p-4 sm:rounded-2xl space-y-0.5 space-y-1 space-y-1.5 space-y-2 space-y-2.5 space-y-3 space-y-3.5 st-dot stClass stageBadgeClass status-3d-svg status-tile sticky t[0] text-3xl text-6xl text-7xl text-[10.5px] text-[10px] text-[11.5px] text-[11px] text-[12.5px] text-[12px] text-[13.5px] text-[13px] text-[14.5px] text-[14px] text-[15px] text-[17px] text-[18px] text-[20px] text-[22px] text-[42px] text-[8px] text-[9px] text-[color:var(--p)] text-[color:var(--pd)] text-[color:var(--pdd)] text-[color:var(--pm)] text-amber-700 text-amber-800 text-amber-900 text-base text-center text-emerald-700 text-emerald-800 text-left text-lg text-purple-800 text-right text-rose-400 text-rose-600 text-rose-700 text-rose-800 text-sky-800 text-slate-400 text-slate-500 text-slate-600 text-slate-700 text-slate-800 text-slate-900 text-sm text-transparent text-white text-white/70 text-white/95 text-xl text-xs to-[color:var(--pm)] to-[color:var(--t1)] to-[rgb(var(--pm-rgb)/0.2)] top-0 top-1/2 top-14 top-[51px] tracking-wider transition truncate typeColor underline underline-offset-2 via-[color:var(--p)] via-[color:var(--t1)] w-1.5 w-10 w-11 w-14 w-2.5 w-20 w-24 w-3 w-3.5 w-4 w-5 w-6 w-8 w-9 w-[calc(100%-32px)] w-full w-max whitespace-nowrap z-10 z-20 z-30 z-50 z-[45] z-[60] z-[70] z-[80]"></div>
 
-  <div id="ql-splash" aria-hidden="true">
-    <div class="ql-bg"></div>
-    <div class="ql-fly" id="ql-fcrown"><svg viewBox="0 0 24 24"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg></div>
-    <div class="ql-fly" id="ql-fword"><span>Queen Laundry</span></div>
-  </div>
 
-  <script>
-    // Lewati splash jika aplikasi baru saja dipakai (mis. dimuat ulang oleh HP setelah lama di latar belakang)
-    (function () {
-      function catat() { try { localStorage.setItem('ql_last_seen', String(Date.now())); } catch (e) {} }
-      try {
-        var t = Number(localStorage.getItem('ql_last_seen') || 0);
-        if (t && Date.now() - t < 86400000) document.getElementById('ql-splash').classList.add('done');
-      } catch (e) {}
-      document.addEventListener('visibilitychange', catat);
-      window.addEventListener('pagehide', catat);
-      catat();
-    })();
-  </script>
+  <!-- ANIMASI PEMBUKA: logo mahkota + kilau cahaya (1,35 detik, ketuk untuk lewati) -->
+  <style id="ql-intro-css">
+    #ql-intro{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+      background:radial-gradient(circle at 50% 45%,var(--pd) 0%,var(--pdd) 70%);animation:qlIntroOut .3s ease 1.05s forwards;}
+    #ql-intro .logo{position:relative;overflow:hidden;width:116px;height:116px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+      background:radial-gradient(circle at 32% 22%,var(--pm) 0%,var(--p) 38%,var(--pdd) 100%);border:3px solid var(--pa);
+      box-shadow:0 0 30px rgb(var(--pm-rgb) / .55),inset 0 3px 6px rgb(255 255 255 / .35);animation:qlIntroIn .35s ease-out both;}
+    #ql-intro svg{width:60px;height:60px;fill:#fff;}
+    #ql-intro .logo::after{content:"";position:absolute;top:-25%;left:0;width:45%;height:150%;
+      background:linear-gradient(90deg,transparent,rgb(255 255 255 / .85),transparent);
+      transform:translateX(-160%) rotate(25deg);animation:qlIntroShine .65s ease-in-out .35s forwards;}
+    @keyframes qlIntroIn{from{opacity:0;transform:scale(.7);}to{opacity:1;transform:scale(1);}}
+    @keyframes qlIntroShine{to{transform:translateX(320%) rotate(25deg);}}
+    @keyframes qlIntroOut{to{opacity:0;visibility:hidden;}}
+    /* tetap jalan walau Mode Performa aktif */
+    html.perf #ql-intro{animation-duration:.3s !important;}
+    html.perf #ql-intro .logo{animation-duration:.35s !important;}
+    html.perf #ql-intro .logo::after{animation-duration:.65s !important;}
+    @media print{#ql-intro{display:none;}}
+  </style>
+  <div id="ql-intro" aria-hidden="true" onclick="this.remove()" onanimationend="if(event.target===this)this.remove()">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg></div>
+  </div>
 
   <div class="app-shell flex flex-col">
     <!-- 1. HEADER UTAMA -->
@@ -6204,7 +6182,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v214';
+    var APP_VERSION = 'Q.v217';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
@@ -8788,6 +8766,14 @@
         }).join('') + '</div>';
     }
 
+    // Baris isian label basah: NAMA PRODUK..........Kg (atau ....x.... cm untuk karpet/M2)
+    function wetLabelLine(it, w) {
+      var nama = String(it.name).toUpperCase() + ' : ', akhir = it.ukur ? '.....x.....cm' : 'Kg';
+      var sisa = w - nama.length - akhir.length;
+      if (sisa >= 5) return nama + new Array(sisa + 1).join('.') + akhir;
+      return nama.replace(/ $/, '') + '\n' + new Array(Math.max(5, w - akhir.length) + 1).join('.') + akhir;
+    }
+
     function buildThermalEscPos(o, mode) {
       var w = Number(state.printer.paperWidth) || 32;
       var line = new Array(w + 1).join('-') + '\n';
@@ -8836,17 +8822,19 @@
         out += 'Tgl Selesai:\n' + (o.estimation || '-') + '\n';
         if (o.priority) out += '*** PRIORITAS ***\n';
         if (o.wet) {
-          out += FEED + FONT_B + GS + '!' + String.fromCharCode(1) + BOLD_ON + wetTitle(o) + '\n' + BOLD_OFF + BIG_OFF + FONT_A + line;
-          out += 'Note: ' + (o.notes || '') + '\n' + line + LEFT;
-          (o.items || []).forEach(function (it) { out += String(it.name).toUpperCase() + '\n'; });
-          out += line + (wetWord(o) === 'DIUKUR' ? '\nUkuran : ..... x ..... cm' : '\nBerat : ............ Kg') + '\n\n\nHarga : Rp ..............\n\n' + line;
+          out += FEED + FONT_A + BIG_OFF + BOLD_ON + wetTitle(o) + '\n' + BOLD_OFF + line;
+          var catatan = String(o.notes || '').trim();
+          if (catatan) out += CENTER + 'Catatan: ' + catatan + '\n' + line;
+          out += LEFT;
+          (o.items || []).forEach(function (it) { out += '\n' + wetLabelLine(it, w) + '\n'; });
+          out += line + '\nTotal : Rp ..............\n\n' + line;
           out += 'Item Lainnya :\n\n' + line + '\n\n\n';
           return out;
         }
         out += FEED + FONT_B + BIG_ON + (isPaidLbl ? 'LUNAS' : 'BELUM LUNAS') + '\n' + BIG_OFF + FONT_A;
         out += line;
         out += (isPaidLbl ? 'Total: ' + formatRp(o.total) : 'Harus Bayar: ' + formatRp(sisaLbl)) + '\n';
-        out += 'Note: ' + (o.notes || '') + '\n';
+        if (String(o.notes || '').trim()) out += CENTER + 'Catatan: ' + String(o.notes).trim() + '\n';
         out += line + LEFT;
         (o.items || []).forEach(function (it) {
           out += String(it.name).toUpperCase() + ' x' + formatQty(it.qty) + unitPrint(it.unit) + '\n';
@@ -9265,9 +9253,11 @@
             '<div class="text-lg">' + esc(o.id) + '</div>' +
             '<div>' + esc(String(o.createdAt).slice(0, 16)) + '</div><div>Tgl Selesai:<br>' + esc(o.estimation || '-') + '</div>' +
             '<div class="text-[13px] font-bold mt-2 whitespace-nowrap">' + wetTitle(o) + '</div>' + hr +
-            '<div>Note: ' + esc(o.notes || '') + '</div>' + hr +
-            '<div class="text-left">' + o.items.map(function (it) { return esc(String(it.name).toUpperCase()); }).join('<br>') + hr +
-            '<div class="py-2">' + (wetWord(o) === 'DIUKUR' ? 'Ukuran : ....... x ....... cm' : 'Berat : ............ Kg') + '</div><div class="py-2">Harga : Rp ..............</div>' + hr + 'Item Lainnya :<br><br></div>' +
+            (String(o.notes || '').trim() ? '<div class="text-center">Catatan: ' + esc(String(o.notes).trim()) + '</div>' + hr : '') +
+            '<div class="text-left">' + o.items.map(function (it) {
+              return '<div class="flex items-end py-2"><span>' + esc(String(it.name).toUpperCase()) + ' :&nbsp;</span><span class="flex-1 border-b border-dotted border-slate-900" style="min-width:24px"></span><span class="whitespace-nowrap">' + (it.ukur ? '.....x.....cm' : 'Kg') + '</span></div>';
+            }).join('') + hr +
+            '<div class="py-2">Total : Rp ..............</div>' + hr + 'Item Lainnya :<br><br></div>' +
           '</div>' +
           '<button type="button" onclick="printOrderNow(' + idx + ',\'label\',true)" class="no-print mt-3 w-full py-3 rounded-xl bg-[color:var(--pd)] text-white font-bold text-sm">Cetak ke Printer Thermal</button>' +
           '<div class="no-print">' + reconnectPrinterBtnHtml() + '</div>');
@@ -9757,54 +9747,6 @@
       if (!document.hidden && Date.now() - APKUPD_LAST > 600000) apkCheckUpdate();
     });
 
-    // ===== SPLASH PEMBUKA =====
-    function qlSplash() {
-      var sp = document.getElementById('ql-splash'); if (!sp || sp.classList.contains('done')) return;
-      var fc = document.getElementById('ql-fcrown'), fw = document.getElementById('ql-fword'),
-          tT = document.getElementById('ql-tile'), tW = document.getElementById('ui-outlet'), T = [], over = false;
-      function end() {
-        if (over) return; over = true;
-        T.forEach(clearTimeout);
-        if (tT) tT.style.visibility = '';
-        if (tW) tW.style.visibility = '';
-        sp.classList.add('done');
-      }
-      function place(e, x, y, s) { e.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')'; }
-      function run() {
-        try {
-          if (!tT || !tW) { end(); return; }
-          var a = tT.getBoundingClientRect(), h = tW.getBoundingClientRect(), rg = document.createRange();
-          rg.selectNodeContents(tW);
-          var tw = rg.getBoundingClientRect().width;
-          if (!a.width || !h.width || !tw) { end(); return; }
-          var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-          var bl = h.left + (h.width - tw) / 2, bt = h.top, bh = h.height;
-          var S = 1.5, gap = bt - a.bottom, vw = window.innerWidth, vh = window.innerHeight;
-          var y0 = (vh - (a.height + gap + bh) * S) / 2;
-          tT.style.visibility = tW.style.visibility = 'hidden';
-          fw.firstChild.textContent = (tW.textContent || '').trim();
-          var art = tW.classList.contains('ql-art') && window.CSS && (CSS.supports('mask-size', 'contain') || CSS.supports('-webkit-mask-size', 'contain'));
-          if (art) { tw = h.width; bl = h.left; fw.classList.add('ql-art'); fw.style.height = h.height + 'px'; }
-          fc.style.transition = fw.style.transition = 'none';
-          fc.style.width = a.width + 'px'; fc.style.height = a.height + 'px'; fw.style.width = tw + 'px';
-          place(fc, (vw - a.width * S) / 2, y0, S);
-          place(fw, (vw - tw * S) / 2, y0 + (a.height + gap) * S, S);
-          void sp.offsetWidth;
-          fc.style.transition = fw.style.transition = '';
-          sp.classList.add('in');
-          T.push(setTimeout(function () {
-            sp.classList.add('land');
-            place(fc, a.left, a.top, 1); place(fw, bl, bt, 1);
-          }, reduce ? 200 : 1000));
-          T.push(setTimeout(end, reduce ? 400 : 1780));
-          sp.addEventListener('click', end);
-        } catch (e) { end(); }
-      }
-      var started = false;
-      function go() { if (started) return; started = true; run(); }
-      try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); } catch (e) {}
-      setTimeout(go, 1200);
-    }
 
     // =========================================================================
     // CADANGAN DATA (FILE) - simpan & pulihkan
@@ -9916,13 +9858,12 @@
     seedSatuanProducts();
     renderLocationBadge();
     updateClock();
-    setInterval(updateClock, 250);
+    (function tikJam() { setTimeout(function () { try { updateClock(); } finally { tikJam(); } }, 1010 - (Date.now() % 1000)); })();
     startRealtimeLocation(false);
     renderDashboard();
     renderCartSummary();
     renderProducts();
     renderOrdersLists();
-    qlSplash();
   </script>
 <script>
   /* Arah transisi tab: hanya menandai arah (maju/mundur) untuk animasi, tidak mengubah perilaku pindah tab */
