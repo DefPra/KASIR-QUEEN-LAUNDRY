@@ -1195,7 +1195,7 @@
     box-shadow: inset 3px 3px 6px rgb(15 23 42 / .18), inset -3px -3px 6px rgb(255 255 255 / .95) !important;
   }
   html body #modal-content #pm-search:focus-visible { outline: 2px solid var(--p); outline-offset: 1px; }
-  .rm-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding-bottom: 4px; }
+  .rm-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-bottom: 4px; }
   .rm-tab { border: 0; border-radius: 12px; padding: 9px 4px; font-weight: 700; font-size: 12px; }
   /* Tab berganti seketika, tanpa animasi */
   html body #modal-content button.rm-tab { transition: none !important; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -1641,7 +1641,7 @@
           <button type="button" onclick="openIronModal()" class="w-full bg-[color:var(--p)] hover:bg-[color:var(--pd)] text-white font-semibold text-[14px] py-2.5 rounded-xl shadow-xs transition">
             Lihat Setrika Hari Ini
           </button>
-          <button type="button" onclick="REMIND_TAB='semua';REMIND_Q='';openRemindModal()" class="relative w-full mt-2 bg-[color:var(--p)] hover:bg-[color:var(--pd)] text-white font-semibold text-[14px] py-2.5 rounded-xl shadow-xs transition">
+          <button type="button" onclick="REMIND_TAB='jalan';REMIND_Q='';openRemindModal()" class="relative w-full mt-2 bg-[color:var(--p)] hover:bg-[color:var(--pd)] text-white font-semibold text-[14px] py-2.5 rounded-xl shadow-xs transition">
             Pengingat Cucian Belum Selesai
             <span id="ui-remind-badge" class="hidden absolute -top-2 -right-1 min-w-[22px] h-[22px] px-1.5 rounded-full bg-rose-600 text-white text-[11.5px] font-bold leading-[22px] text-center shadow">0</span>
           </button>
@@ -4867,7 +4867,7 @@
       if (input) REMIND_Q = input.value;
       var q = REMIND_Q.trim().toLowerCase(), shown = 0;
       document.querySelectorAll('#modal-content .rm-row').forEach(function (el) {
-        var ok = el.getAttribute('data-st') === REMIND_TAB &&
+        var ok = (REMIND_TAB === 'lewat' ? el.getAttribute('data-late') === '1' : el.getAttribute('data-st') === REMIND_TAB) &&
           el.getAttribute('data-q').toLowerCase().indexOf(q) !== -1;
         el.classList.toggle('hidden', !ok);
         if (ok) shown++;
@@ -4878,7 +4878,7 @@
       });
       var empty = document.getElementById('rm-empty');
       if (empty) {
-        empty.textContent = q ? 'Tidak ada order yang cocok' : REMIND_TAB === 'siap' ? 'Tidak ada cucian selesai yang belum diambil' : 'Semua order sudah ditandai Selesai';
+        empty.textContent = q ? 'Tidak ada order yang cocok' : REMIND_TAB === 'siap' ? 'Tidak ada cucian selesai yang belum diambil' : REMIND_TAB === 'lewat' ? 'Tidak ada cucian yang terlambat' : 'Semua order sudah ditandai Selesai';
         empty.classList.toggle('hidden', shown > 0);
       }
     }
@@ -4913,7 +4913,7 @@
           : r.today ? ['bg-amber-100 text-amber-800', 'Harus selesai hari ini']
           : ['bg-sky-100 text-sky-800', 'Proses'];
         var est = r.est ? r.est.split('-').reverse().join('/') : 'belum diisi';
-        return '<div class="rm-row p-2.5 rounded-xl border ' + (urgent ? 'border-amber-300' : 'border-slate-200') + '" data-st="jalan" data-q="' + esc(o.customer + ' ' + o.id) + '" style="cursor:pointer" onclick="openDetailFromModal(' + r.idx + ', openRemindModal)">' +
+        return '<div class="rm-row p-2.5 rounded-xl border ' + (urgent ? 'border-amber-300' : 'border-slate-200') + '" data-st="jalan" data-late="' + (r.late > 0 ? '1' : '0') + '" data-q="' + esc(o.customer + ' ' + o.id) + '" style="cursor:pointer" onclick="openDetailFromModal(' + r.idx + ', openRemindModal)">' +
           '<div class="flex items-center justify-between gap-3">' +
             '<div class="min-w-0 flex-1"><div class="font-bold text-slate-900 break-words">' + esc(o.customer) + wetTag(o) + '</div>' +
             '<div class="text-[11px] text-slate-500">ID ' + esc(o.id) + ' &bull; Estimasi ' + est + '</div>' +
@@ -4929,7 +4929,7 @@
         '<div class="space-y-2 text-xs">' +
         '<div class="font-semibold text-slate-600">' + list.length + ' belum selesai (' + nLate + ' lewat estimasi) &bull; ' + siap.length + ' belum diambil</div>' +
         '<input id="rm-search" type="search" class="rm-search" placeholder="Cari nama atau ID pelanggan" aria-label="Cari nama atau ID pelanggan" autocomplete="off" value="' + esc(REMIND_Q) + '" oninput="remindFilter()">' +
-        '<div class="rm-tabs">' + [['jalan', 'Belum selesai', list.length], ['siap', 'Belum diambil', siap.length]].map(function (t) {
+        '<div class="rm-tabs">' + [['jalan', 'Belum selesai', list.length], ['siap', 'Belum diambil', siap.length], ['lewat', 'Terlambat', nLate]].map(function (t) {
           return '<button type="button" data-tab="' + t[0] + '" class="' + remindTabClass(t[0]) + '" onpointerdown="remindFilter(\'' + t[0] + '\')" onclick="remindFilter(\'' + t[0] + '\')">' + t[1] + ' (' + t[2] + ')</button>';
         }).join('') + '</div>' +
         rows + siapRows +
@@ -6204,7 +6204,7 @@
       persistAll();
     }
 
-    var APP_VERSION = 'Q.v219';
+    var APP_VERSION = 'Q.v220';
 
     // ===== TEKS BERJALAN KHUSUS PUASA RAMADHAN (dashboard) =====
     // Perkiraan 2027; bisa dikoreksi di HP dengan menekan teksnya (setelah sidang isbat)
